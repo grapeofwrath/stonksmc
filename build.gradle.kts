@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "dev.grapeofwrath"
-version = "0.2.0-SNAPSHOT"
+version = "0.2.0"
 
 val minecraftVersion = "26.3"
 // Built against, and tested on, Purpur.
