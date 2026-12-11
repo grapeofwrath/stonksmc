@@ -1,0 +1,38 @@
+# Per-mob stacking settings. Apply edits with /stonks reload.
+#
+# Each top-level key is an entity type (Bukkit name, e.g. ZOMBIE). Any key under stacking.defaults in
+# config.yml can be set here, and "enabled" turns stacking on or off for the type (overriding
+# stacking.entity-types). What isn't set here comes from config.yml. Maps (match-traits, display,
+# death-causes, enchantments, drops, ai, levelledmobs) are merged key by key.
+#
+# Example:
+#
+# ZOMBIE:
+#   enabled: true
+#   max-size: 100
+#   min-to-stack: 5
+#   merge-radius: 8
+#   chunk-cap: 4
+#   spawn-reasons: [SPAWNER, NATURAL]
+#   match-traits: { age: false, equipment: false }
+#   display: { format: "<green>x<size></green> Zombie <gray>Lv <level>" }
+#   death-causes: { FALL: one, FIRE_TICK: 5 }
+#   enchantments: { "minecraft:sweeping_edge": { per-level: 2 } }
+#   ai: { disable: true, min-size: 5 }
+#   drops: { mode: multiply }
+
+SLIME:
+  max-size: 10
+
+MAGMA_CUBE:
+  max-size: 10
+
+# Bosses never stack.
+ENDER_DRAGON:
+  enabled: false
+WITHER:
+  enabled: false
+ELDER_GUARDIAN:
+  enabled: false
+WARDEN:
+  enabled: false

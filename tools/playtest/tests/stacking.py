@@ -1,0 +1,310 @@
+"""Mob stacking, by RCON only: merging, traits, caps, deaths and drops, mobs.yml overrides, AI.
+
+Run with the playtest server up (tools/playtest/server). It edits run-test/plugins/StonksMC/config.yml and
+mobs.yml (so /summon'ed mobs stack) and puts them back at the end. Pass --levelledmobs when a LevelledMobs
+jar is in run-test/plugins/.
+"""
+import sys
+
+from playtest import *
+
+PLUGIN = ROOT / "run-test/plugins/StonksMC"
+CONFIG = PLUGIN / "config.yml"
+MOBS = PLUGIN / "mobs.yml"
+LEVELLED = "--levelledmobs" in sys.argv
+Y = -60  # standing height on the flat test world
+Z = 8
+SPOT = iter(range(24, 700, 48))  # each test gets its own spot, chunks apart
+
+if not LEVELLED and any(p.name.startswith("LevelledMobs") and p.suffix == ".jar" for p in (ROOT / "run-test/plugins").iterdir()):
+    sys.exit("LevelledMobs is installed: it gives mobs gear and health, so the core checks don't hold.\n"
+             "Run with --levelledmobs, or move the LevelledMobs jar out of run-test/plugins/ and restart.")
+
+original_config = CONFIG.read_text()
+original_mobs = MOBS.read_text()
+
+
+def configure(config=lambda c: c, mobs=""):
+    """Applies the test settings: /summon (COMMAND) mobs stack, plus any changes given."""
+    c = original_config.replace("spawn-reasons: [NATURAL,", "spawn-reasons: [COMMAND, NATURAL,", 1)
+    if not LEVELLED:
+        c = c.replace("levelledmobs-support: auto", "levelledmobs-support: false")
+    else:
+        # Vanilla arms some zombies at random; only the level should keep stacks apart here.
+        c = c.replace("equipment: true", "equipment: false")
+    CONFIG.write_text(config(c))
+    MOBS.write_text(original_mobs + "\n" + mobs)
+    r("stonks reload")
+
+
+def spot():
+    return next(SPOT)
+
+
+def clear():
+    """Removes every mob, whole stacks at a time (falling out of the world kills a whole stack)."""
+    for _ in range(5):
+        r("execute as @e[type=!player,type=!item,type=!text_display] run damage @s 100000 minecraft:out_of_world")
+        if cnt("@e[type=!player,type=!item,type=!text_display]") == 0:
+            break
+        nap(0.2)
+    r("kill @e[type=item]")
+
+
+def summon(kind, x, n=1, nbt=""):
+    for _ in range(n):
+        r(f"summon {kind} {x} {Y} {Z} {nbt}".rstrip())
+
+
+def sel(kind, x, extra=""):
+    return f"@e[type={kind},x={x},y={Y},z={Z},distance=..8{extra}]"
+
+
+def size(target):
+    """The stack size of one entity (1 if it has none)."""
+    out = r(f'data get entity {target} BukkitValues."stonksmc:stack_size"')
+    return num(out, r"entity data: (\d+)", int) or 1
+
+
+def stack_sizes(kind, x):
+    """Stack sizes of every matching mob near x, largest first (reads each one by its UUID)."""
+    uuids = []
+    out = r(f"execute as {sel(kind, x)} run data get entity @s UUID")
+    for m in re.finditer(r"\[I; (-?\d+), (-?\d+), (-?\d+), (-?\d+)\]", out):
+        uuids.append(m.groups())
+    res = []
+    for u in uuids:
+        target = f"@e[nbt={{UUID:[I;{','.join(u)}]}},limit=1]"
+        res.append(size(target))
+    return sorted(res, reverse=True)
+
+
+def stacks(kind, x):
+    """(size, LevelledMobs level or None) of every matching mob near x, largest first."""
+    out = r(f"execute as {sel(kind, x)} run data get entity @s UUID")
+    res = []
+    for u in re.findall(r"\[I; (-?\d+), (-?\d+), (-?\d+), (-?\d+)\]", out):
+        target = f"@e[nbt={{UUID:[I;{','.join(u)}]}},limit=1]"
+        level = num(r(f'data get entity {target} BukkitValues."levelledmobs:level"'), r"entity data: (\d+)", int)
+        res.append((size(target), level))
+    return sorted(res, key=lambda t: -t[0])
+
+
+def items(item):
+    """Total count of an item lying on the ground."""
+    out = r(f'execute as @e[type=item,nbt={{Item:{{id:"minecraft:{item}"}}}}] run data get entity @s Item.count')
+    return sum(int(n) for n in re.findall(r"entity data: (\d+)", out))
+
+
+# ------------------------------------------------------------------ setup
+r("time set midnight", "weather clear", "gamerule spawn_mobs false", "forceload add 0 0 700 15")
+configure()
+clear()
+
+try:
+    if not LEVELLED:
+        sect("merging on spawn")
+        x = spot()
+        summon("zombie", x, 10)
+        nap(0.5)
+        ok(cnt(sel("zombie", x)) == 1, "10 zombies make one entity", f"count {cnt(sel('zombie', x))}")
+        ok(size(sel("zombie", x, ",limit=1")) == 10, "stack size 10", f"size {size(sel('zombie', x, ',limit=1'))}")
+        name = r(f"data get entity {sel('zombie', x, ',limit=1')} CustomName")
+        ok("x10" in name, "label shows x10 above the mob", name.strip()[-80:])
+        visible = r(f"data get entity {sel('zombie', x, ',limit=1')} CustomNameVisible")
+        ok("1b" in visible, "label always visible", visible.strip()[-20:])
+
+        sect("death: one at a time")
+        r(f"kill {sel('zombie', x)}")
+        nap(0.5)
+        ok(cnt(sel("zombie", x)) == 1 and size(sel("zombie", x, ",limit=1")) == 9, "/kill takes one, 9 left",
+           f"count {cnt(sel('zombie', x))} size {size(sel('zombie', x, ',limit=1'))}")
+        name = r(f"data get entity {sel('zombie', x, ',limit=1')} CustomName")
+        ok("x9" in name, "label updates to x9", name.strip()[-80:])
+        hp = num(r(f"data get entity {sel('zombie', x, ',limit=1')} Health"), r"data: ([\d.]+)f")
+        ok(hp == 20, "survivor at full health", f"health {hp}")
+
+        sect("death: a fall kills the whole stack, drops scale")
+        x = spot()
+        summon("sheep", x, 10, "{Color:14}")
+        nap(0.5)
+        ok(size(sel("sheep", x, ",limit=1")) == 10, "10 red sheep stack")
+        r("kill @e[type=item]")
+        r(f"damage {sel('sheep', x, ',limit=1')} 1000 minecraft:fall")
+        nap(1.0)
+        ok(cnt(sel("sheep", x)) == 0, "fall killed every sheep", f"count {cnt(sel('sheep', x))}")
+        wool = items("red_wool")
+        ok(wool >= 10, "a red wool per sheep", f"wool {wool}")
+
+        sect("survivors keep their traits")
+        x = spot()
+        summon("sheep", x, 3, "{Color:11}")
+        nap(0.5)
+        r(f"kill {sel('sheep', x)}")
+        nap(0.5)
+        color = num(r(f"data get entity {sel('sheep', x, ',limit=1')} Color"), r"data: (\d+)b", int)
+        ok(color == 11 and size(sel("sheep", x, ",limit=1")) == 2, "blue survivor of 2", f"color {color}")
+
+        sect("traits keep stacks apart")
+        x = spot()
+        summon("zombie", x, 3)
+        summon("zombie", x, 3, "{IsBaby:1b}")
+        nap(0.5)
+        ok(cnt(sel("zombie", x)) == 2, "babies and adults stack apart", f"count {cnt(sel('zombie', x))}")
+        x = spot()
+        summon("sheep", x, 2, "{Color:14}")
+        summon("sheep", x, 2, "{Color:11}")
+        nap(0.5)
+        ok(cnt(sel("sheep", x)) == 2, "red and blue sheep stack apart", f"count {cnt(sel('sheep', x))}")
+
+        sect("max size (mobs.yml: SLIME 10)")
+        x = spot()
+        summon("slime", x, 12, "{Size:0}")
+        nap(0.5)
+        got = stack_sizes("slime", x)
+        ok(got == [10, 2], "12 slimes make 10 + 2", f"sizes {got}")
+
+        sect("chunk cap (8 stacks)")
+        x = spot()
+        for color in range(10):
+            summon("sheep", x, 1, f"{{Color:{color}}}")
+        nap(0.5)
+        ok(cnt(sel("sheep", x)) == 8, "10 colours, only 8 stacks in the chunk", f"count {cnt(sel('sheep', x))}")
+
+        sect("merge task joins stacks that meet")
+        x = spot()
+        configure(lambda c: c.replace("merge-radius: 6.0", "merge-radius: 2.0"))
+        summon("cow", x, 3)
+        r(f"summon cow {x + 4} {Y} {Z}")
+        r(f"summon cow {x + 4} {Y} {Z}")
+        nap(0.5)
+        ok(cnt(sel("cow", x)) == 2, "two stacks 4 apart", f"count {cnt(sel('cow', x))}")
+        r(f"tp {sel('cow', x, ',sort=furthest,limit=1')} {x} {Y} {Z}")
+        nap(3)
+        got = stack_sizes("cow", x)
+        ok(got == [5], "they merge into one of 5", f"sizes {got}")
+        configure()
+
+        sect("split command")
+        r(f"execute positioned {x} {Y} {Z} run stonks stack split 5")
+        ok(cnt(sel("cow", x)) == 5, "split into 5 cows", f"count {cnt(sel('cow', x))}")
+
+        sect("mobs.yml override, applied by /stonks reload")
+        clear()
+        configure(mobs="ZOMBIE:\n  max-size: 3\n  death-causes: { FALL: one }\n")
+        x = spot()
+        summon("zombie", x, 5)
+        nap(0.5)
+        got = stack_sizes("zombie", x)
+        ok(got == [3, 2], "zombie max-size 3: 5 make 3 + 2", f"sizes {got}")
+        r(f"damage {sel('zombie', x, ',sort=nearest,limit=1')} 1000 minecraft:fall")
+        nap(0.5)
+        ok(sum(stack_sizes("zombie", x)) == 4, "zombie FALL: one", f"sizes {stack_sizes('zombie', x)}")
+
+        sect("min-to-stack (mobs.yml: ZOMBIE 4)")
+        configure(mobs="ZOMBIE:\n  min-to-stack: 4\n")
+        x = spot()
+        summon("zombie", x, 3)
+        nap(2.5)  # past a merge-task run too
+        ok(cnt(sel("zombie", x)) == 3, "3 zombies stay apart", f"count {cnt(sel('zombie', x))}")
+        summon("zombie", x, 1)
+        nap(2.5)
+        got = stack_sizes("zombie", x)
+        ok(got == [4], "the 4th makes a stack of 4", f"sizes {got}")
+        summon("zombie", x, 1)
+        nap(0.5)
+        got = stack_sizes("zombie", x)
+        ok(got == [5], "a 5th joins the stack", f"sizes {got}")
+        r(f"kill {sel('zombie', x)}")
+        r(f"kill {sel('zombie', x)}")
+        nap(0.5)
+        summon("zombie", x, 1)
+        nap(0.5)
+        got = stack_sizes("zombie", x)
+        ok(got == [4], "a stack shrunk below the minimum still takes new mobs", f"sizes {got}")
+        configure()
+
+        sect("AI off on stacks")
+        configure(lambda c: c.replace("disable: false", "disable: true").replace("spawn-reasons: [SPAWNER, TRIAL_SPAWNER]", "spawn-reasons: [COMMAND]"))
+        x = spot()
+        summon("zombie", x, 2)
+        nap(0.5)
+        idle = r(f'data get entity {sel("zombie", x, ",limit=1")} BukkitValues."stonksmc:idle"')
+        ok("1b" in idle, "stack of 2 marked idle", idle.strip()[-30:])
+        tag = r(f"data get entity {sel('zombie', x, ',limit=1')} CustomName.extra[-1]")
+        ok("idle" in tag, "label shows (idle)", tag.strip()[-80:])
+        configure()
+
+        sect("text-display label (the mode used with LevelledMobs)")
+        configure(lambda c: c.replace("mode: auto", "mode: text-display"))
+        x = spot()
+        summon("pig", x, 3)
+        nap(0.5)
+        labels = f"@e[type=text_display,x={x},y={Y},z={Z},distance=..8]"
+        ok(cnt(labels) == 1, "one text display rides the stack", f"count {cnt(labels)}")
+        text = r(f"data get entity {labels[:-1]},limit=1] text.extra[0]")
+        ok("x3" in text, "it reads x3", text.strip()[-60:])
+        name = r(f"data get entity {sel('pig', x, ',limit=1')} CustomName")
+        ok("x3" not in name, "the pig's own name is left free", name.strip()[-60:])
+        r(f"kill {sel('pig', x)}")
+        nap(0.5)
+        text = r(f"data get entity {labels[:-1]},limit=1] text.extra[0]")
+        ok(cnt(labels) == 1 and "x2" in text, "after a death, one label reading x2", f"count {cnt(labels)} {text.strip()[-40:]}")
+        configure()
+
+    if LEVELLED:
+        labels = lambda x: f"@e[type=text_display,x={x},y={Y},z={Z},distance=..8]"
+
+        sect("LevelledMobs: only the same level stacks")
+        x = spot()
+        # NoAI so the stacks stay put while they wait for their levels. 6 spawns stay under the chunk cap of 8:
+        # until they have levels and merge, each one counts as a stack.
+        summon("zombie", x, 6, "{NoAI:1b}")
+        nap(0.5)
+        ok(cnt(sel("zombie", x)) == 6, "no merging at spawn (levels come after)", f"count {cnt(sel('zombie', x))}")
+        nap(5)
+        got = stacks("zombie", x)
+        levels = [lv for _, lv in got]
+        ok(all(lv is not None for lv in levels), "every stack has a level", f"stacks {got}")
+        ok(len(set(levels)) == len(levels), "one stack per level", f"stacks {got}")
+        ok(sum(n for n, _ in got) == 6, "no mobs lost", f"stacks {got}")
+        ok(cnt(labels(x)) == sum(1 for n, _ in got if n > 1), "a text-display label on each stack",
+           f"labels {cnt(labels(x))}")
+        name = r(f"execute as {sel('zombie', x)} run data get entity @s CustomName")
+        ok("x" not in name.replace("Found no elements matching CustomName", ""), "mob names left to LevelledMobs", name[-60:])
+
+        sect("LevelledMobs: level tolerance, survivors keep their level")
+        configure(lambda c: c.replace("level-tolerance: 0", "level-tolerance: 100"))
+        x = spot()
+        summon("zombie", x, 6, "{NoAI:1b}")
+        nap(5)
+        got = stacks("zombie", x)
+        ok(len(got) == 1 and got[0][0] == 6, "6 zombies of any level make one stack", f"stacks {got}")
+        text = r(f"data get entity {labels(x)[:-1]},limit=1] text.extra[0]")
+        ok("x6" in text, "its label reads x6", text.strip()[-40:])
+        level = got[0][1] if got else None
+        r(f"kill {sel('zombie', x)}")
+        nap(0.5)
+        got = stacks("zombie", x)
+        ok(got == [(5, level)], "survivor of 5 keeps the level", f"stacks {got} level {level}")
+        ok(cnt(labels(x)) == 1, "one label after the death", f"labels {cnt(labels(x))}")
+
+        sect("LevelledMobs: drops multiply for levelled stacks")
+        x = spot()
+        summon("sheep", x, 6, "{Color:14,NoAI:1b}")
+        nap(5)
+        got = stacks("sheep", x)
+        ok(len(got) == 1 and got[0][0] == 6, "6 levelled sheep stack", f"stacks {got}")
+        r("kill @e[type=item]")
+        r(f"damage {sel('sheep', x, ',limit=1')} 1000 minecraft:fall")
+        nap(1.0)
+        wool = items("red_wool")
+        ok(cnt(sel("sheep", x)) == 0 and wool >= 6, "a fall kills all 6, at least a wool each", f"wool {wool}")
+        configure()
+finally:
+    clear()
+    CONFIG.write_text(original_config)
+    MOBS.write_text(original_mobs)
+    r("stonks reload")
+
+sys.exit(summary())

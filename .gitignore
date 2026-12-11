@@ -1,0 +1,19 @@
+# direnv / nix
+.direnv/
+result
+result-*
+
+# gradle
+.gradle/
+.gradle-home/
+build/
+run/
+run-test/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# python
+__pycache__/

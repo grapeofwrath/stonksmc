@@ -1,0 +1,119 @@
+# StonksMC configuration. Apply edits with /stonks reload.
+
+# Disable the plugin when the server isn't Purpur. When false, it only logs a warning.
+require-purpur: false
+
+stacking:
+  enabled: true
+
+  # Worlds where mobs stack. blacklist: every world except those listed; whitelist: only those listed.
+  worlds:
+    mode: blacklist
+    list: []
+
+  # Entity types that stack (Bukkit names, e.g. ZOMBIE). mobs.yml "enabled" overrides this per type.
+  entity-types:
+    mode: blacklist
+    list: [ENDER_DRAGON, WITHER, ELDER_GUARDIAN, WARDEN, VILLAGER, WANDERING_TRADER, IRON_GOLEM, SNOW_GOLEM]
+
+  # How often (ticks) loaded mobs are checked for stacks to merge, and at most how many mobs per check.
+  merge-interval: 40
+  max-checks-per-run: 400
+
+  # What the per-chunk cap counts: "stacks" (entities) or "mobs" (the sum of stack sizes).
+  chunk-cap-count: stacks
+
+  # LevelledMobs support: auto (on when LevelledMobs is installed), true or false.
+  levelledmobs-support: auto
+
+  # Everything under "defaults" can be overridden per mob type in mobs.yml.
+  defaults:
+    # Spawn reasons whose mobs stack (CreatureSpawnEvent.SpawnReason names).
+    spawn-reasons: [NATURAL, SPAWNER, TRIAL_SPAWNER, SPAWNER_EGG, CHUNK_GEN, REINFORCEMENTS, PATROL, RAID, JOCKEY, MOUNT, DEFAULT]
+
+    # Mobs within this many blocks merge into one stack.
+    merge-radius: 6.0
+
+    # Largest stack size.
+    max-size: 50
+
+    # A new stack only forms once at least this many alike mobs are within merge-radius. Mobs then join
+    # it one by one, and it stays a stack if it later shrinks below this. 2 = any two mobs stack.
+    min-to-stack: 2
+
+    # Most stacks (or mobs, see chunk-cap-count) of one type in a chunk; spawns beyond it are cancelled. 0 = no cap.
+    # With LevelledMobs, new mobs count as stacks of their own until they have a level and merge.
+    chunk-cap: 8
+
+    # Mobs only merge when these match.
+    match-traits:
+      age: true                 # baby or adult
+      sheep-color: true
+      sheared: true
+      villager-profession: true # profession, villager type and level (zombie villagers too)
+      slime-size: true          # slimes and magma cubes
+      variant: true             # cat, frog, horse, llama, axolotl, rabbit, fox, parrot, wolf, pig, cow, chicken...
+      equipment: true           # held items and armor
+      spawn-reason: true        # spawner mobs only merge with spawner mobs
+      level: true               # LevelledMobs level (only with LevelledMobs support)
+
+    # The stack's label, shown above the mob.
+    display:
+      # MiniMessage. Placeholders: <size>, <max>, <type>, <health>, <max_health>, <level>, <ai>.
+      format: "<yellow>x<size></yellow> <white><type></white><ai>"
+      # auto: text-display with LevelledMobs support, otherwise name.
+      # name: the mob's own name. text-display: a label riding the mob, so LevelledMobs' nametag shows too.
+      mode: auto
+      # Show the label at all times, not only when looked at (name mode; text-display labels always show).
+      always-visible: true
+      # No label on single mobs.
+      hide-at-size-1: true
+      # Height of a text-display label above the mob's head, in blocks.
+      text-display-offset: 0.55
+      # Inserted at <ai> when the stack's AI is off.
+      ai-tag: " <gray>(idle)</gray>"
+
+    # Mobs killed by one death, by damage cause (EntityDamageEvent.DamageCause names): one, all or a number.
+    death-causes:
+      default: one
+      FALL: all
+      LAVA: all
+      FIRE: all
+      FIRE_TICK: all
+      VOID: all
+      DROWNING: all
+      SUFFOCATION: all
+      ENTITY_EXPLOSION: all
+      BLOCK_EXPLOSION: all
+
+    # Extra kills from enchantments on the killer's main-hand item: level x per-level, for the listed causes.
+    enchantments:
+      "minecraft:sweeping_edge":
+        per-level: 1
+        causes: [ENTITY_ATTACK, ENTITY_SWEEP_ATTACK]
+    # Enchantment bonuses only count for kills by players.
+    enchantments-player-only: true
+
+    # Cap on the mobs one death can take. 0 = no cap.
+    max-kills-per-hit: 0
+
+    drops:
+      # loot-table: each extra kill rolls the mob's loot table. multiply: the first kill's drops times the kills.
+      mode: loot-table
+      # At most this many loot-table rolls per death; the rest multiply.
+      max-rolls: 64
+
+    # Turn off AI (Mob#setAware) on stacks: they still fall and can be pushed, but don't move or attack.
+    ai:
+      disable: false
+      min-size: 2
+      spawn-reasons: [SPAWNER, TRIAL_SPAWNER]
+
+    # Only with LevelledMobs support.
+    levelledmobs:
+      # Levels may differ by this much and still merge (with match-traits.level).
+      level-tolerance: 0
+      # Ticks to wait for LevelledMobs to level a new mob before it may merge.
+      wait-ticks: 20
+      # Drops mode for levelled mobs. multiply keeps LevelledMobs' bonus drops and XP for every kill.
+      drops-mode: multiply

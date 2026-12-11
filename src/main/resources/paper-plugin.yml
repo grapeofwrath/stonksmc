@@ -1,0 +1,26 @@
+name: StonksMC
+version: '${version}'
+main: dev.grapeofwrath.stonksmc.StonksMC
+bootstrapper: dev.grapeofwrath.stonksmc.StonksMCBootstrap
+api-version: '${apiVersion}'
+description: StonksMC server features, starting with mob stacking
+authors: [grapeofwrath]
+
+dependencies:
+  server:
+    # Optional: stacks keep LevelledMobs levels apart and show beside its nametags. No code dependency.
+    LevelledMobs:
+      load: BEFORE
+      required: false
+  bootstrap: {}
+
+permissions:
+  stonksmc.reload:
+    description: Use /stonks reload to apply edited config.yml and mobs.yml
+    default: op
+  stonksmc.stack.info:
+    description: Use /stonks stack info on the mob you look at
+    default: op
+  stonksmc.stack.admin:
+    description: Use /stonks stack merge and split
+    default: op
