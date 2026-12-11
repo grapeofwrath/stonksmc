@@ -1,0 +1,2 @@
+{{- /* An arrow. Pass "flip" to point it left. */ -}}
+<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"{{ if eq . "flip" }} style="transform: scaleX(-1)"{{ end }}><polygon points="6,2 20,12 6,22 12,12"/></svg>

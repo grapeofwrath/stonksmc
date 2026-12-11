@@ -16,7 +16,7 @@
       in
       {
         devShells.default = pkgs.mkShell {
-          packages = [ jdk gradle pkgs.git pkgs.mcrcon pkgs.python3 ];
+          packages = [ jdk gradle pkgs.git pkgs.mcrcon pkgs.python3 pkgs.hugo pkgs.pagefind ];
 
           JAVA_HOME = "${jdk}/lib/openjdk";
 

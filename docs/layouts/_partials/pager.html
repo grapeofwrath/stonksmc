@@ -1,0 +1,26 @@
+{{- /* Previous/next links, walking data/nav.toml in order. */ -}}
+{{- $flat := slice -}}
+{{- range hugo.Data.nav.top }}{{ $flat = $flat | append (site.GetPage .) }}{{ end -}}
+{{- range hugo.Data.nav.group }}{{ $flat = $flat | append (site.GetPage .page) }}{{ range .pages }}{{ $flat = $flat | append (site.GetPage .) }}{{ end }}{{ end -}}
+{{- $i := -1 -}}
+{{- range $k, $p := $flat }}{{ if $p.Eq $ }}{{ $i = $k }}{{ end }}{{ end -}}
+{{- if ge $i 0 }}
+<nav class="pager" aria-label="Previous and next page">
+  {{- if gt $i 0 }}
+  {{- with index $flat (sub $i 1) }}
+  <a class="pager-prev" href="{{ .RelPermalink }}" rel="prev">
+    <span class="arrow">{{ partial "arrow.svg" "flip" }}</span>
+    <span class="pager-text"><span class="pager-label">Previous</span><span class="pager-title">{{ .LinkTitle }}</span></span>
+  </a>
+  {{- end }}
+  {{- end }}
+  {{- if lt (add $i 1) (len $flat) }}
+  {{- with index $flat (add $i 1) }}
+  <a class="pager-next" href="{{ .RelPermalink }}" rel="next">
+    <span class="pager-text"><span class="pager-label">Next</span><span class="pager-title">{{ .LinkTitle }}</span></span>
+    <span class="arrow">{{ partial "arrow.svg" "" }}</span>
+  </a>
+  {{- end }}
+  {{- end }}
+</nav>
+{{- end }}

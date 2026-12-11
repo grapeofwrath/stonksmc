@@ -1,0 +1,18 @@
+{{- /* Sidebar from data/nav.toml: plain top links, then each group: its category page, with its pages listed beneath. */ -}}
+{{- $current := . -}}
+<nav class="sidebar" aria-label="Contents">
+  <div id="search" class="search"></div>
+  <ul class="nav-top">
+    {{- range hugo.Data.nav.top }}
+    {{ partial "nav-item.html" (dict "path" . "current" $current) }}
+    {{- end }}
+  </ul>
+  {{- range hugo.Data.nav.group }}
+  <ul class="nav-group">
+    {{ partial "nav-item.html" (dict "path" .page "current" $current) }}
+    {{- range .pages }}
+    {{ partial "nav-item.html" (dict "path" . "current" $current) }}
+    {{- end }}
+  </ul>
+  {{- end }}
+</nav>

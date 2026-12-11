@@ -1,0 +1,18 @@
+baseURL = "https://grapeofwrath.github.io/stonksmc/"
+title = "StonksMC"
+locale = "en"
+disableKinds = ["taxonomy", "term", "section", "rss", "sitemap"]
+enableRobotsTXT = false
+
+[params]
+repo = "https://github.com/grapeofwrath/stonksmc"
+
+[markup.goldmark.parser]
+autoHeadingIDType = "github"
+
+[markup.goldmark.renderer]
+unsafe = false
+
+[markup.highlight]
+noClasses = false
+codeFences = false

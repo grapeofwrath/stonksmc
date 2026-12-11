@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="{{ site.Language.Locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+  <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}StonksMC, a Purpur plugin: mob stacking and more.{{ end }}">
+  <script>try { var t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+  {{ with resources.Get "css/stonks.css" | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
+  {{ end }}
+  <link rel="stylesheet" href="{{ "pagefind/pagefind-ui.css" | relURL }}">
+</head>
+<body>
+  <header class="bar">
+    <a class="wordmark" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+    <div class="bar-buttons">
+      <a class="btn" href="{{ site.Params.repo }}">GitHub</a>
+      <button type="button" id="theme-toggle" class="btn">Light</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <details class="contents" id="contents" open>
+      <summary>Contents</summary>
+      {{ partial "sidebar.html" . }}
+    </details>
+
+    <main>
+      {{ block "main" . }}{{ end }}
+    </main>
+  </div>
+
+  <footer class="foot">
+    <a href="{{ site.Params.repo }}">Source on GitHub</a>
+    <p class="foot-note">StonksMC is not an official Minecraft product, and is not approved by or associated with Mojang or Microsoft.</p>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement, btn = document.getElementById("theme-toggle");
+      // The button names the theme it switches to.
+      function label() {
+        var light = root.dataset.theme === "light";
+        btn.textContent = light ? "Dark" : "Light";
+        btn.setAttribute("aria-label", light ? "Switch to the dark theme" : "Switch to the light theme");
+      }
+      label();
+      btn.addEventListener("click", function () {
+        root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+        try { localStorage.setItem("theme", root.dataset.theme) } catch (e) {}
+        label();
+      });
+
+      // The contents start open (so they work without JS); fold them away on narrow screens, and open them
+      // again when the window widens (wide screens have no toggle to open them with).
+      var wide = matchMedia("(min-width: 60rem)"), contents = document.getElementById("contents");
+      function fit() { contents.open = wide.matches; }
+      fit();
+      wide.addEventListener("change", fit);
+
+      // Left/right arrow keys follow the pager, except while typing.
+      document.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+        var a = document.querySelector(e.key === "ArrowLeft" ? ".pager-prev" : e.key === "ArrowRight" ? ".pager-next" : null);
+        if (a) location.href = a.href;
+      });
+    })();
+  </script>
+  <script src="{{ "pagefind/pagefind-ui.js" | relURL }}" onload="new PagefindUI({ element: '#search', showSubResults: true, showImages: false, resetStyles: false })"></script>
+</body>
+</html>

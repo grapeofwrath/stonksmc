@@ -2,6 +2,8 @@
 
 Paper-API plugin for a Purpur 26.3 server. First feature: **mob stacking**.
 
+Docs: https://grapeofwrath.github.io/stonksmc/
+
 ## Mob stacking
 
 Mobs of one kind standing near each other merge into one mob that stands for many, labelled above its
