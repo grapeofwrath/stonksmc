@@ -7,4 +7,5 @@ Paper-API plugin (compiled against `purpur-api`) for a Purpur 26.3 server; Java 
 - Stacking settings: `config.yml` (`stacking.defaults`) layered under per-type `mobs.yml`, resolved once at load
   into `MobSettings` per `EntityType` (`StackConfig`). New per-mob settings go in `MobSettings.parse` and `stacking.defaults`.
 - Build and unit tests: `./gradlew build`. Playtests: `tools/playtest/server`, then
-  `python3 tools/playtest/tests/stacking.py` (see `tools/playtest/README.md`). Stop with `tools/playtest/stop`.
+  `python3 tools/playtest/tests/stacking.py`; for tests with a player, `tools/playtest/client` (in
+  `nix develop .#playtest`), then `tests/player.py` (see `tools/playtest/README.md`). Stop with `tools/playtest/stop`.

@@ -1,10 +1,11 @@
-"""Helpers for the playtests: RCON and checks. See ../README.md.
+"""Helpers for the playtests: RCON, the client, and checks. See ../README.md.
 
 Each test script starts with `from playtest import *`.
 """
 import re
 import socket
 import struct
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -12,7 +13,10 @@ from pathlib import Path
 TESTS = Path(__file__).resolve().parent
 TOOLS = TESTS.parent
 ROOT = TOOLS.parent.parent
+IN = TOOLS / "input"
 RCON_PORT = 25577
+
+P = "ClaudeTester"  # the client's player (tools/playtest/client)
 
 sys.stdout.reconfigure(line_buffering=True)
 
@@ -106,3 +110,45 @@ def summary():
 def cnt(query):
     """How many entities match query."""
     return num(r(f"execute if entity {query}"), r"(?i)count: (\d+)", int) or 0
+
+
+def size(target):
+    """The stack size of one entity (1 if it has none)."""
+    out = r(f'data get entity {target} BukkitValues."stonksmc:stack_size"')
+    return num(out, r"entity data: (\d+)", int) or 1
+
+
+def items(item):
+    """Total count of an item lying on the ground."""
+    out = r(f'execute as @e[type=item,nbt={{Item:{{id:"minecraft:{item}"}}}}] run data get entity @s Item.count')
+    return sum(int(n) for n in re.findall(r"entity data: (\d+)", out))
+
+
+# ------------------------------------------------------------------ the client
+def online():
+    return P in r("list")
+
+
+def xdo(*actions):
+    """Sends xdotool actions to the client, e.g. xdo('key e') or xdo('click 1')."""
+    subprocess.run([str(IN), *" ".join(actions).split()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def hold(item):
+    """Puts item (a /give item, components allowed) in the first hotbar slot and selects it."""
+    r(f"clear {P}", f"item replace entity {P} hotbar.0 with {item}")
+    xdo("key 1")
+    nap(0.3)
+
+
+def lc():
+    """Left click (attack), after waiting out the attack cooldown so it hits in full."""
+    nap(1.0)
+    xdo("click 1")
+    nap(0.5)
+
+
+def rc():
+    """Right click (use)."""
+    xdo("click 3")
+    nap(0.5)

@@ -60,12 +60,6 @@ def sel(kind, x, extra=""):
     return f"@e[type={kind},x={x},y={Y},z={Z},distance=..8{extra}]"
 
 
-def size(target):
-    """The stack size of one entity (1 if it has none)."""
-    out = r(f'data get entity {target} BukkitValues."stonksmc:stack_size"')
-    return num(out, r"entity data: (\d+)", int) or 1
-
-
 def stack_sizes(kind, x):
     """Stack sizes of every matching mob near x, largest first (reads each one by its UUID)."""
     uuids = []
@@ -90,14 +84,9 @@ def stacks(kind, x):
     return sorted(res, key=lambda t: -t[0])
 
 
-def items(item):
-    """Total count of an item lying on the ground."""
-    out = r(f'execute as @e[type=item,nbt={{Item:{{id:"minecraft:{item}"}}}}] run data get entity @s Item.count')
-    return sum(int(n) for n in re.findall(r"entity data: (\d+)", out))
-
-
 # ------------------------------------------------------------------ setup
-r("time set midnight", "weather clear", "gamerule spawn_mobs false", "forceload add 0 0 700 15")
+# Players in spectator: mobs far from any other player despawn, and the spots reach 700 blocks out.
+r("time set midnight", "weather clear", "gamerule spawn_mobs false", "forceload add 0 0 700 15", "gamemode spectator @a")
 configure()
 clear()
 
