@@ -11,7 +11,6 @@ import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.entity.Animals;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -60,23 +59,8 @@ public final class StonksMCBootstrap implements PluginBootstrap {
             sender.sendMessage(Component.text("Look at a mob", NamedTextColor.RED));
             return 0;
         }
-        var s = StonksMC.instance().stacking().settings(mob);
-        sender.sendMessage(Component.text()
-                .append(Component.translatable(mob.getType(), NamedTextColor.YELLOW))
-                .append(Component.text(" x" + MobStacking.size(mob), NamedTextColor.WHITE))
-                .append(Component.text(s == null ? " (doesn't stack here)" : " / max " + s.maxSize(), NamedTextColor.GRAY))
-                .append(Component.text(" | spawn " + mob.getEntitySpawnReason()
-                        + " | AI " + (mob.isAware() ? "on" : "off") + breeding(mob), NamedTextColor.GRAY)));
+        sender.sendMessage(StonksMC.instance().stacking().describe(mob));
         return Command.SINGLE_SUCCESS;
-    }
-
-    /// Breeding state, which keeps animals out of other stacks: the cooldown left after breeding, or love mode.
-    private static String breeding(Mob mob) {
-        if (!(mob instanceof Animals a) || !a.isAdult()) return "";
-        if (a.isLoveMode()) return " | in love";
-        int seconds = (a.getAge() + 19) / 20;
-        if (seconds <= 0) return "";
-        return " | breeding cooldown " + (seconds >= 60 ? seconds / 60 + "m " : "") + seconds % 60 + "s";
     }
 
     private static int merge(CommandContext<CommandSourceStack> ctx, double radius) {

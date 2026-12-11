@@ -3,6 +3,10 @@ title: "Mob stacking"
 ---
 Alike mobs near each other merge into one mob with a label, like **x12 Zombie**. The stack keeps its size through restarts.
 
+## Checking a stack
+
+Middle-click a mob while holding any hoe to see its stack in chat: its size, the most it can hold, its spawn reason, whether its AI is on, and any breeding cooldown.
+
 ## What merges
 
 Mobs of the same type, close together, with the same traits:
@@ -47,3 +51,5 @@ A stack that turns into another mob (a zombie drowning, a pig struck by lightnin
 ## Spawners
 
 Servers can turn off AI on spawner stacks. Idle stacks don't move or attack, and are labelled **(idle)**.
+
+Spawners themselves can stack too: see [Spawner stacking](spawner-stacking.md).

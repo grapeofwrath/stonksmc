@@ -2,11 +2,13 @@ package dev.grapeofwrath.stonksmc.stacking;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.entity.Shearable;
+import io.papermc.paper.event.player.PlayerPickEntityEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.GameRules;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.Tag;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
@@ -65,18 +67,43 @@ final class Listeners implements Listener {
         if (stacking.spawningInternally() || !(event.getEntity() instanceof Mob mob)) return;
         MobSettings s = stacking.settings(mob);
         if (s == null || !s.spawnReasons().contains(event.getSpawnReason())) return;
+        // A mob from a stacked spawner already stands for several.
+        int size = MobStacking.size(mob);
         // With LevelledMobs the new mob has no level yet, so it spawns and the merge task stacks it later.
         if (!stacking.levelledSupport()) {
             Mob target = stacking.findTarget(mob, s, event.getSpawnReason());
             if (target != null) {
-                stacking.setSize(target, MobStacking.size(target) + 1);
-                event.setCancelled(true);
-                return;
+                int moved = Math.min(size, s.maxSize() - MobStacking.size(target));
+                stacking.setSize(target, MobStacking.size(target) + moved);
+                if (moved == size) {
+                    event.setCancelled(true);
+                    return;
+                }
+                size -= moved;
+                mob.getPersistentDataContainer().set(MobStacking.SIZE, PersistentDataType.INTEGER, size);
             }
         }
         if (s.chunkCap() > 0 && stacking.countInChunk(mob.getLocation().getChunk(), mob) >= s.chunkCap()) {
             event.setCancelled(true);
+            return;
         }
+        if (size > 1) {
+            Bukkit.getScheduler().runTask(stacking.plugin(), () -> {
+                if (mob.isValid()) stacking.refresh(mob);
+            });
+        }
+    }
+
+    /// Middle-clicking a mob with a hoe shows its stack, as `/stonks stack info` does.
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onPick(PlayerPickEntityEvent event) {
+        Player player = event.getPlayer();
+        if (!(event.getEntity() instanceof Mob mob) || !Tag.ITEMS_HOES.isTagged(player.getInventory().getItemInMainHand().getType())
+                || !player.hasPermission("stonksmc.stack.inspect")) {
+            return;
+        }
+        event.setCancelled(true);
+        player.sendMessage(stacking.describe(mob));
     }
 
     // ------------------------------------------------------------------ deaths

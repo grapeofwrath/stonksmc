@@ -1,4 +1,5 @@
-"""Mob stacking, by RCON only: merging, traits, caps, deaths and drops, mobs.yml overrides, AI.
+"""Stacking, by RCON only: mob merging, traits, caps, deaths and drops, mobs.yml overrides, AI; item stacking;
+spawner labels.
 
 Run with the playtest server up (tools/playtest/server). It edits run-test/plugins/StonksMC/config.yml and
 mobs.yml (so /summon'ed mobs stack) and puts them back at the end. Pass --levelledmobs when a LevelledMobs
@@ -14,7 +15,7 @@ MOBS = PLUGIN / "mobs.yml"
 LEVELLED = "--levelledmobs" in sys.argv
 Y = -60  # standing height on the flat test world
 Z = 8
-SPOT = iter(range(24, 700, 48))  # each test gets its own spot, chunks apart
+SPOT = iter(range(24, 1000, 48))  # each test gets its own spot, chunks apart
 
 if not LEVELLED and any(p.name.startswith("LevelledMobs") and p.suffix == ".jar" for p in (ROOT / "run-test/plugins").iterdir()):
     sys.exit("LevelledMobs is installed: it gives mobs gear and health, so the core checks don't hold.\n"
@@ -85,8 +86,8 @@ def stacks(kind, x):
 
 
 # ------------------------------------------------------------------ setup
-# Players in spectator: mobs far from any other player despawn, and the spots reach 700 blocks out.
-r("time set midnight", "weather clear", "gamerule spawn_mobs false", "forceload add 0 0 700 15", "gamemode spectator @a")
+# Players in spectator: mobs far from any other player despawn, and the spots reach 1000 blocks out.
+r("time set midnight", "weather clear", "gamerule spawn_mobs false", "forceload add 0 0 1000 15", "gamemode spectator @a")
 configure()
 clear()
 
@@ -263,6 +264,60 @@ try:
         text = r(f"data get entity {labels[:-1]},limit=1] text.extra[0]")
         ok(cnt(labels) == 1 and "x2" in text, "after a death, one label reading x2", f"count {cnt(labels)} {text.strip()[-40:]}")
         configure()
+
+        sect("item stacking: past the stack size, up to 128")
+        x = spot()
+        drop = lambda item, n, at=0: r(f'summon item {x + at + 0.5} {Y} {Z + 0.5} {{Item:{{id:"minecraft:{item}",count:{n}}}}}')
+        here = lambda item, at=0: f'@e[type=item,x={x + at + 0.5},y={Y},z={Z + 0.5},distance=..3,nbt={{Item:{{id:"minecraft:{item}"}}}}]'
+        for _ in range(3):
+            drop("cobblestone", 64)
+        nap(0.5)
+        totals = sorted((int(n) for n in re.findall(r"text: \"x(\d+)\"", r(f"execute as {here('cobblestone')} run data get entity @s CustomName.extra[0]"))), reverse=True)
+        ok(cnt(here("cobblestone")) == 2 and items("cobblestone") == 192, "3 x 64 cobblestone make 2 items, none lost",
+           f"count {cnt(here('cobblestone'))} total {items('cobblestone')}")
+        ok(totals == [128, 64], "labelled x128 and x64", f"labels {totals}")
+        for _ in range(5):
+            drop("iron_sword", 1, 8)
+        nap(0.5)
+        ok(cnt(here("iron_sword", 8)) == 1 and items("iron_sword") == 5, "5 swords make one item",
+           f"count {cnt(here('iron_sword', 8))} total {items('iron_sword')}")
+        drop("diamond", 3, 16)
+        nap(0.5)
+        name = r(f"data get entity {here('diamond', 16)[:-1]},limit=1] CustomName.extra[0]")
+        ok("x3" in name, "a vanilla stack of 3 is labelled too", name.strip()[-40:])
+
+        sect("item stacking: merge task, hopper takes it all")
+        x = spot()
+        r("kill @e[type=item]")
+        drop("cobblestone", 64)
+        drop("cobblestone", 20, 5)
+        nap(0.5)
+        ok(cnt(here("cobblestone", 2)) == 2, "two items 5 apart", f"count {cnt(here('cobblestone', 2))}")
+        r(f"tp {here('cobblestone', 5)[:-1]},limit=1] {x + 1.5} {Y} {Z + 0.5}")
+        nap(2)
+        ok(cnt(here("cobblestone", 2)) == 1 and items("cobblestone") == 84, "they merge into one of 84",
+           f"count {cnt(here('cobblestone', 2))} total {items('cobblestone')}")
+        r(f"setblock {x + 12} {Y - 1} {Z} hopper", f"setblock {x + 12} {Y - 2} {Z} chest")
+        for _ in range(2):
+            drop("cobblestone", 64, 12)
+        nap(0.3)
+        r(f"tp {here('cobblestone', 2)[:-1]},limit=1] {x + 12.5} {Y} {Z + 0.5}")
+        nap(25)
+        held_in = 0
+        for block, slots in ((f"{x + 12} {Y - 1} {Z}", 5), (f"{x + 12} {Y - 2} {Z}", 27)):
+            for slot in range(slots):
+                held_in += num(r(f"data get block {block} Items[{slot}].count"), r"block data: (\d+)", int) or 0
+        ok(cnt(here("cobblestone", 12)) == 0 and held_in == 212, "the hopper took all 212", f"left {items('cobblestone')} taken {held_in}")
+        r(f"setblock {x + 12} {Y - 1} {Z} air", f"setblock {x + 12} {Y - 2} {Z} air")
+
+        sect("spawner stacking: label")
+        x = spot()
+        r(f'setblock {x} {Y} {Z} spawner{{SpawnData:{{entity:{{id:"minecraft:zombie"}}}}}}',
+          f'data merge block {x} {Y} {Z} {{PublicBukkitValues:{{"stonksmc:spawner_stack":5}}}}', "stonks reload")
+        labels = f"@e[type=text_display,x={x + 0.5},y={Y + 1},z={Z + 0.5},distance=..1]"
+        text = r(f"data get entity {labels[:-1]},limit=1] text.extra[0]")
+        ok(cnt(labels) == 1 and "x5" in text, "a stack of 5 spawners has a label reading x5", f"count {cnt(labels)} {text.strip()[-40:]}")
+        r(f"setblock {x} {Y} {Z} air")
 
     if LEVELLED:
         labels = lambda x: f"@e[type=text_display,x={x},y={Y},z={Z},distance=..8]"

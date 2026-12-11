@@ -1,12 +1,15 @@
 package dev.grapeofwrath.stonksmc.stacking;
 
 import dev.grapeofwrath.stonksmc.compat.LevelledMobsCompat;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Animals;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.event.HandlerList;
@@ -122,6 +125,28 @@ public final class MobStacking {
                 if (size(mob) > 1 || settings(mob) != null) refresh(mob);
             }
         }
+    }
+
+    /// A line on a mob's stack: size, max, spawn reason, AI and any breeding cooldown (for `/stonks stack info`
+    /// and middle-clicking with a hoe).
+    public Component describe(Mob mob) {
+        MobSettings s = settings(mob);
+        return Component.text()
+                .append(Component.translatable(mob.getType(), NamedTextColor.YELLOW))
+                .append(Component.text(" x" + size(mob), NamedTextColor.WHITE))
+                .append(Component.text(s == null ? " (doesn't stack here)" : " / max " + s.maxSize(), NamedTextColor.GRAY))
+                .append(Component.text(" | spawn " + mob.getEntitySpawnReason()
+                        + " | AI " + (mob.isAware() ? "on" : "off") + breeding(mob), NamedTextColor.GRAY))
+                .build();
+    }
+
+    /// Breeding state, which keeps animals out of other stacks: the cooldown left after breeding, or love mode.
+    private static String breeding(Mob mob) {
+        if (!(mob instanceof Animals a) || !a.isAdult()) return "";
+        if (a.isLoveMode()) return " | in love";
+        int seconds = (a.getAge() + 19) / 20;
+        if (seconds <= 0) return "";
+        return " | breeding cooldown " + (seconds >= 60 ? seconds / 60 + "m " : "") + seconds % 60 + "s";
     }
 
     /// Whether a mob may be in a stack right now (not tamed, named by a player, ridden, leashed...).

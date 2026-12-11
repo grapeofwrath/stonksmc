@@ -119,8 +119,10 @@ def size(target):
 
 
 def items(item):
-    """Total count of an item lying on the ground."""
-    out = r(f'execute as @e[type=item,nbt={{Item:{{id:"minecraft:{item}"}}}}] run data get entity @s Item.count')
+    """Total count of an item lying on the ground, with the extra that item stacks hold past their stack size."""
+    sel = f'@e[type=item,nbt={{Item:{{id:"minecraft:{item}"}}}}]'
+    out = r(f"execute as {sel} run data get entity @s Item.count",
+            f'execute as {sel} run data get entity @s BukkitValues."stonksmc:item_extra"')
     return sum(int(n) for n in re.findall(r"entity data: (\d+)", out))
 
 

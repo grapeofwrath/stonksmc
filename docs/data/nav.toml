@@ -1,6 +1,6 @@
 # Sidebar order, and the order the prev/next arrows walk. Every page in content/ must be listed once.
 # A group's `page` is its category page: the sidebar heading links to it, and it comes before its `pages`.
-top = ["/", "/installation", "/commands"]
+top = ["/", "/installation", "/commands", "/item-stacking", "/spawner-stacking"]
 
 [[group]]
 page = "/mob-stacking"

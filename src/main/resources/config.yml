@@ -130,3 +130,32 @@ stacking:
       wait-ticks: 20
       # Drops mode for levelled mobs. multiply keeps LevelledMobs' bonus drops and XP for every kill.
       drops-mode: multiply
+
+# Dropped items of the same kind merge into one, past their usual stack size, with a label like "x96 Cobblestone".
+item-stacking:
+  enabled: true
+  # Most items one dropped item holds, whatever the item's own stack size (swords stack too).
+  max-size: 128
+  # Items within this many blocks merge.
+  merge-radius: 2.0
+  # How often (ticks) loaded items are checked for others to merge with, and at most how many per check.
+  merge-interval: 20
+  max-checks-per-run: 400
+  # Items that only stack as in vanilla (item names, e.g. SHULKER_BOX).
+  blacklist: []
+  display:
+    # MiniMessage. Placeholders: <size>, <max>, <item>.
+    format: "<yellow>x<size></yellow> <white><item></white>"
+    # No label on a single item.
+    hide-at-size-1: true
+
+# Right-clicking a spawner with a spawner of the same mob adds it to the stack (sneak to place it beside instead).
+# A stack of n spawns n times the mobs, as mob stacks. Breaking or blowing one up takes one spawner off the stack.
+spawner-stacking:
+  enabled: true
+  max-size: 64
+  display:
+    # MiniMessage. Placeholders: <size>, <max>, <type>.
+    format: "<yellow>x<size></yellow> <white><type> Spawner</white>"
+    # Height of the label above the spawner's bottom, in blocks.
+    offset: 1.2

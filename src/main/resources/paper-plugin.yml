@@ -3,7 +3,7 @@ version: '${version}'
 main: dev.grapeofwrath.stonksmc.StonksMC
 bootstrapper: dev.grapeofwrath.stonksmc.StonksMCBootstrap
 api-version: '${apiVersion}'
-description: StonksMC server features, starting with mob stacking
+description: Mob, item and spawner stacking for Purpur servers
 authors: [grapeofwrath]
 
 dependencies:
@@ -21,6 +21,9 @@ permissions:
   stonksmc.stack.info:
     description: Use /stonks stack info on the mob you look at
     default: op
+  stonksmc.stack.inspect:
+    description: Middle-click a mob with a hoe to see its stack
+    default: true
   stonksmc.stack.admin:
     description: Use /stonks stack merge and split
     default: op

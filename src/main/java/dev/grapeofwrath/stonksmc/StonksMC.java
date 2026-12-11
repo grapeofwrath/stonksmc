@@ -1,16 +1,20 @@
 package dev.grapeofwrath.stonksmc;
 
+import dev.grapeofwrath.stonksmc.stacking.ItemStacking;
 import dev.grapeofwrath.stonksmc.stacking.MobStacking;
+import dev.grapeofwrath.stonksmc.stacking.SpawnerStacking;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 
-/// StonksMC: server features for a Purpur server, starting with mob stacking.
+/// StonksMC: server features for a Purpur server: mob, item and spawner stacking.
 public final class StonksMC extends JavaPlugin {
     private static StonksMC instance;
     private MobStacking stacking;
+    private ItemStacking items;
+    private SpawnerStacking spawners;
 
     public static StonksMC instance() {
         return instance;
@@ -31,10 +35,16 @@ public final class StonksMC extends JavaPlugin {
         }
         stacking = new MobStacking(this);
         stacking.enable(getConfig(), mobsFile());
+        items = new ItemStacking(this);
+        items.enable(getConfig());
+        spawners = new SpawnerStacking(this, stacking);
+        spawners.enable(getConfig());
     }
 
     @Override
     public void onDisable() {
+        if (spawners != null) spawners.disable();
+        if (items != null) items.disable();
         if (stacking != null) stacking.disable();
         instance = null;
     }
@@ -43,6 +53,8 @@ public final class StonksMC extends JavaPlugin {
     public void reload() {
         reloadConfig();
         if (stacking != null) stacking.reload(getConfig(), mobsFile());
+        if (items != null) items.reload(getConfig());
+        if (spawners != null) spawners.reload(getConfig());
     }
 
     public MobStacking stacking() {

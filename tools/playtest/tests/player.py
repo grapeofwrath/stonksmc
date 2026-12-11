@@ -1,5 +1,5 @@
-"""Mob stacking with a real player: sword kills and Sweeping Edge, /stonks stack info, and the items that
-split one mob off a stack (name tag, shears, lead).
+"""Stacking with a real player: sword kills and Sweeping Edge, /stonks stack info and the hoe, the items that
+split one mob off a stack (name tag, shears, lead), and stacking spawners.
 
 Run with the playtest server and client up (tools/playtest/server, then tools/playtest/client). It edits
 run-test/plugins/StonksMC/config.yml (so /summon'ed mobs stack) and puts it back at the end.
@@ -51,6 +51,20 @@ def stand(kind, n, nbt=""):
         r(f"summon {kind} {x + 0.5} {Y} {Z + 0.5} {{{tags}}}")
     nap(0.5)
     return f"@e[type={kind},x={x + 0.5},y={Y},z={Z + 0.5},distance=..3]"
+
+
+LOG = Path.home() / ".local/share/PrismLauncher/instances/stonks-test/minecraft/logs/latest.log"
+
+
+def chat_mark():
+    return LOG.stat().st_size
+
+
+def chat_since(mark):
+    """Chat the client has logged since mark (from chat_mark)."""
+    with LOG.open("rb") as f:
+        f.seek(mark)
+        return "\n".join(l for l in f.read().decode("utf-8", "replace").splitlines() if "[CHAT]" in l)
 
 
 def held(item):
@@ -116,6 +130,21 @@ try:
     r(f"execute as {P} at @s run tp @s ~ ~ ~ 180 0")
     out = r(f"execute as {P} at @s run stonks stack info")
     ok("Look at a mob" in out, "looking away", out.strip()[-60:])
+
+    sect("middle-clicking with a hoe shows the stack")
+    s = stand("pig", 4)
+    hold("minecraft:wooden_hoe")
+    mark = chat_mark()
+    xdo("click 2")
+    nap(1.0)
+    said = chat_since(mark)
+    ok("x4" in said and "max 50" in said, "the stack's info in chat", said.strip()[-120:])
+    ok(held("wooden_hoe") == 1 and held("pig_spawn_egg") == 0, "the hoe stays in hand")
+    hold("minecraft:stick")
+    mark = chat_mark()
+    xdo("click 2")
+    nap(1.0)
+    ok("x4" not in chat_since(mark), "not with a stick")
 
     sect("a name tag names one")
     s = stand("zombie", 5)
@@ -217,6 +246,88 @@ try:
     ok(cnt(s) == 2 and leashed == 1, "one cow leashed, split off", f"count {cnt(s)} leashed {leashed}")
     ok(size(s[:-1] + ",nbt=!{leash:{}},limit=1]") == 3, "3 cows still stacked",
        f"size {size(s[:-1] + ',nbt=!{leash:{}},limit=1]')}")
+
+    sect("spawners stack by right-click")
+    x = next(SPOT)
+    rules = "custom_spawn_rules:{block_light_limit:[0,15],sky_light_limit:[0,15]}"
+    zombie = f'{{entity:{{id:"minecraft:zombie",NoAI:1b}},{rules}}}'
+    r(f"tp {P} {x + 0.5} {Y} {Z - 1.5} 0 30",
+      f"setblock {x} {Y} {Z} spawner{{SpawnData:{zombie},Delay:32767,RequiredPlayerRange:16}}")
+    nap(0.5)
+    spawner_size = lambda: num(r(f'data get block {x} {Y} {Z} PublicBukkitValues."stonksmc:spawner_stack"'), r"block data: (\d+)", int) or 1
+    label = f"@e[type=text_display,x={x + 0.5},y={Y + 1.2},z={Z + 0.5},distance=..0.5,limit=1]"
+    item = 'minecraft:spawner[block_entity_data={id:"minecraft:mob_spawner",SpawnData:{entity:{id:"minecraft:zombie"}}}]'
+    hold(item + " 3")
+    rc()
+    rc()
+    ok(spawner_size() == 3 and held("spawner") == 1, "two spawners added: a stack of 3, one left in hand",
+       f"size {spawner_size()} held {held('spawner')}")
+    text = r(f"data get entity {label} text.extra[0]")
+    ok("x3" in text, "label reads x3", text.strip()[-40:])
+    hold('minecraft:spawner[block_entity_data={id:"minecraft:mob_spawner",SpawnData:{entity:{id:"minecraft:skeleton"}}}]')
+    rc()
+    ok(spawner_size() == 3, "a skeleton spawner doesn't join", f"size {spawner_size()}")
+    r(f"fill {x - 2} {Y} {Z - 3} {x + 2} {Y + 2} {Z - 1} air replace spawner")
+    # How Purpur's silk touch drops a spawner.
+    hold('minecraft:spawner[block_entity_data={id:"minecraft:mob_spawner","Purpur.SpawnData":{SpawnData:{entity:{id:"minecraft:zombie"}}}}]')
+    rc()
+    ok(spawner_size() == 4, "a spawner dropped by Purpur's silk touch joins", f"size {spawner_size()}")
+    r(f"fill {x - 2} {Y} {Z - 3} {x + 2} {Y + 2} {Z - 1} air replace spawner")
+
+    sect("a stack of 4 spawns mobs 4 at a time")
+    r(f"data merge block {x} {Y} {Z} {{Delay:0,MinSpawnDelay:10,MaxSpawnDelay:10,SpawnCount:1,SpawnRange:2}}")
+    nap(3)
+    r(f"data merge block {x} {Y} {Z} {{Delay:32767}}")
+    nap(0.3)
+    zombies = f"@e[type=zombie,x={x + 0.5},y={Y},z={Z + 0.5},distance=..6]"
+    got = [k for k, _ in mobs(zombies)]
+    ok(sum(got) >= 8 and sum(got) % 4 == 0, "zombies come 4 at a time, as stacks", f"sizes {got}")
+
+    sect("breaking a stack breaks one spawner")
+    r(f"gamemode creative {P}")
+    hold("minecraft:stick")
+    lc()
+    nap(0.5)
+    r(f"gamemode survival {P}")
+    block = r(f"execute if block {x} {Y} {Z} spawner")
+    ok("passed" in block.lower() and spawner_size() == 3, "a stack of 3 is left", f"size {spawner_size()} {block.strip()}")
+    zombie_type = r(f"data get block {x} {Y} {Z} SpawnData.entity.id")
+    ok("zombie" in zombie_type, "still a zombie spawner", zombie_type.strip()[-30:])
+    text = r(f"data get entity {label} text.extra[0]")
+    ok("x3" in text, "label reads x3", text.strip()[-40:])
+    r(f"setblock {x} {Y} {Z} air")
+    nap(5.5)
+    ok(cnt(label) == 0, "the label goes when /setblock removes the spawner", f"labels {cnt(label)}")
+
+    sect("picking up an item stack takes all of it")
+    x = next(SPOT)
+    r(f"clear {P}", f"tp {P} {x + 0.5} {Y} {Z + 4.5} 0 30")
+    for _ in range(3):
+        r(f'summon item {x + 0.5} {Y} {Z + 0.5} {{Item:{{id:"minecraft:cobblestone",count:64}},PickupDelay:20s}}')
+    for _ in range(5):
+        r(f'summon item {x + 0.5} {Y} {Z + 0.5} {{Item:{{id:"minecraft:iron_sword",count:1}},PickupDelay:20s}}')
+    nap(0.5)
+    ok(items("cobblestone") == 192 and items("iron_sword") == 5, "192 cobblestone and 5 swords on the ground")
+    r(f"tp {P} {x + 0.5} {Y} {Z + 0.5}")
+    nap(1.5)
+    ok(held("cobblestone") == 192 and held("iron_sword") == 5, "the player picks up all of it",
+       f"cobblestone {held('cobblestone')} swords {held('iron_sword')}")
+    ok(items("cobblestone") == 0 and items("iron_sword") == 0, "none left on the ground")
+
+    sect("a full inventory takes what fits")
+    r(f"clear {P}", f"tp {P} {x + 0.5} {Y} {Z + 4.5} 0 30")
+    for slot in range(1, 36):
+        r(f"item replace entity {P} container.{slot} with minecraft:stone 64")
+    for _ in range(2):
+        r(f'summon item {x + 0.5} {Y} {Z + 0.5} {{Item:{{id:"minecraft:cobblestone",count:64}},PickupDelay:20s}}')
+    nap(0.5)
+    r(f"tp {P} {x + 0.5} {Y} {Z + 0.5}")
+    nap(1.5)
+    left = f'@e[type=item,x={x + 0.5},y={Y},z={Z + 0.5},distance=..3,limit=1]'
+    name = r(f"data get entity {left} CustomName.extra[0]")
+    ok(held("cobblestone") == 64 and items("cobblestone") == 64, "64 picked up, 64 left on the ground",
+       f"held {held('cobblestone')} ground {items('cobblestone')}")
+    ok("x64" in name, "the rest is labelled x64", name.strip()[-40:])
 finally:
     clear()
     r(f"clear {P}", f"effect clear {P}", f"forceload remove 0 {Z - 16} 700 {Z + 16}")
