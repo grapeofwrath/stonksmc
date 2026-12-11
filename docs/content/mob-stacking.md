@@ -40,6 +40,10 @@ When more than one mob dies, drops and XP are given for each.
 
 Bred animals stay apart from the rest until their breeding cooldown ends. Horses, wolves, cats and other tameable mobs, and turtles, frogs, sniffers, pandas and axolotls, are fed one at a time.
 
+## Eggs
+
+A stack of chickens lays for the whole stack: each time it lays, one egg per chicken, but no more than half the stack, rounded up. A stack of 10 lays 5 eggs, a stack of 7 lays 4. `lay-whole-stack: false` makes a stack lay like one chicken.
+
 ## Other items
 
 A name tag, dye, a lead, a bucket, a saddle, or a golden apple on a zombie villager only affect one mob. That mob leaves the stack first. Dispensers shear one mob at a time.

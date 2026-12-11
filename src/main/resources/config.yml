@@ -48,6 +48,10 @@ stacking:
     # With LevelledMobs, new mobs count as stacks of their own until they have a level and merge.
     chunk-cap: 8
 
+    # A stacked chicken lays for the stack: one egg per chicken, at most half the stack (rounded up).
+    # false: a stack lays like one chicken.
+    lay-whole-stack: true
+
     # Mobs only merge when these match.
     match-traits:
       age: true                 # baby or adult, and breeding cooldown or love mode

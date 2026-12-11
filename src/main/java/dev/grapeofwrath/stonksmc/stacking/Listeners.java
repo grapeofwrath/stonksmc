@@ -12,6 +12,7 @@ import org.bukkit.Tag;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
+import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Frog;
@@ -35,6 +36,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
@@ -289,6 +291,24 @@ final class Listeners implements Listener {
         if (event.getPlayer().getGameMode() != GameMode.CREATIVE) {
             // Vanilla wears the shears once after this event.
             event.getPlayer().damageItemStack(event.getHand(), size - 1);
+        }
+    }
+
+    /// A stacked chicken lays for the stack: one egg per chicken, but no more than half the stack (rounded up).
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLay(EntityDropItemEvent event) {
+        if (!(event.getEntity() instanceof Chicken chicken)) return;
+        int size = MobStacking.size(chicken);
+        if (size <= 1) return;
+        MobSettings s = stacking.settings(chicken);
+        if (s == null || !s.layWholeStack()) return;
+        ItemStack egg = event.getItemDrop().getItemStack();
+        if (!Tag.ITEMS_EGGS.isTagged(egg.getType())) return;
+        int eggs = (size + 1) / 2;
+        List<ItemStack> stacks = multiply(List.of(egg), eggs);
+        event.getItemDrop().setItemStack(stacks.getFirst());
+        for (ItemStack rest : stacks.subList(1, stacks.size())) {
+            chicken.getWorld().dropItemNaturally(event.getItemDrop().getLocation(), rest);
         }
     }
 

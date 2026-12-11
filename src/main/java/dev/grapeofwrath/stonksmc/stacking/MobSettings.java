@@ -21,6 +21,7 @@ public record MobSettings(
         int maxSize,
         int minToStack,
         int chunkCap,
+        boolean layWholeStack,
         Match match,
         Display display,
         KillCount.Rules kills,
@@ -136,7 +137,7 @@ public record MobSettings(
 
         return new MobSettings(enabled, reasons(s, "spawn-reasons", warn), Math.max(0, s.getDouble("merge-radius", 6)),
                 Math.max(1, s.getInt("max-size", 50)), Math.max(2, s.getInt("min-to-stack", 2)),
-                Math.max(0, s.getInt("chunk-cap", 0)),
+                Math.max(0, s.getInt("chunk-cap", 0)), s.getBoolean("lay-whole-stack", true),
                 match, display, kills, drops, ai, levelled, interactions);
     }
 
