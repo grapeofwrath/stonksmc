@@ -16,3 +16,14 @@ unsafe = false
 [markup.highlight]
 noClasses = false
 codeFences = false
+
+# The plugin's default config files, for the config shortcode. Listing a mount replaces the default one, so
+# assets/ is mounted again.
+[[module.mounts]]
+source = "assets"
+target = "assets"
+
+[[module.mounts]]
+source = "../src/main/resources"
+target = "assets/plugin"
+files = ["*.yml"]

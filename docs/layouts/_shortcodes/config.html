@@ -1,0 +1,7 @@
+{{- /* A default config file from src/main/resources, as a YAML block: {{< config "config.yml" >}} */ -}}
+{{- $name := .Get 0 -}}
+{{- with resources.Get (printf "plugin/%s" $name) -}}
+{{ highlight .Content "yaml" "" }}
+{{- else -}}
+{{ errorf "%s: no default config file %q" $.Page.File.Path $name }}
+{{- end -}}
