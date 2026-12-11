@@ -44,7 +44,8 @@ stacking:
     # it one by one, and it stays a stack if it later shrinks below this. 2 = any two mobs stack.
     min-to-stack: 2
 
-    # Most stacks (or mobs, see chunk-cap-count) of one type in a chunk; spawns beyond it are cancelled. 0 = no cap.
+    # Most stacks (or mobs, see chunk-cap-count) of one type in a chunk; spawns beyond it are cancelled
+    # (bred babies always spawn). 0 = no cap.
     # With LevelledMobs, new mobs count as stacks of their own until they have a level and merge.
     chunk-cap: 8
 

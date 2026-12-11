@@ -143,6 +143,18 @@ try:
         clear()
         configure()
 
+        sect("loose animals in love breed, even past the chunk cap")
+        x = spot()
+        summon("chicken", x, 1, "{InLove:600}")
+        r(f"summon chicken {x + 1} {Y} {Z} {{InLove:600}}")
+        for i in range(6):  # 8 chickens in the chunk: the cap
+            r(f'summon chicken {x + 4} {Y} {Z + i - 3} {{NoAI:1b,CustomName:"c{i}"}}')
+        nap(10)
+        babies = re.findall(r"data: -\d+", r(f"execute as {sel('chicken', x)} run data get entity @s Age"))
+        ok(len(babies) == 1, "the pair didn't merge and their baby spawned past the cap",
+           f"babies {len(babies)} sizes {stack_sizes('chicken', x)}")
+        clear()
+
         sect("survivors keep their traits")
         x = spot()
         summon("sheep", x, 3, "{Color:11}")

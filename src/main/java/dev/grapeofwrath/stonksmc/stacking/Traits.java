@@ -37,9 +37,10 @@ final class Traits {
     /// @param bReason b's spawn reason (b may not be spawned yet)
     static boolean match(Mob a, Mob b, MobSettings.Match m, SpawnReason bReason, boolean levelled, int tolerance) {
         if (m.age() && a instanceof Ageable x && b instanceof Ageable y && x.isAdult() != y.isAdult()) return false;
-        // Bred or in-love animals wait out their cooldown apart, so the rest of a stack can still be fed.
+        // Bred animals wait out their cooldown apart, so the rest of a stack can still be fed. Animals in love
+        // never merge, not even with each other: they'd become one mob with no partner to breed with.
         if (m.age() && a instanceof Animals x && b instanceof Animals y
-                && ((x.getAge() > 0) != (y.getAge() > 0) || x.isLoveMode() != y.isLoveMode())) {
+                && ((x.getAge() > 0) != (y.getAge() > 0) || x.isLoveMode() || y.isLoveMode())) {
             return false;
         }
         if (a instanceof Sheep x && b instanceof Sheep y) {

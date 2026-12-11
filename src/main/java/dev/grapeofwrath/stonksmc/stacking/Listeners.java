@@ -34,6 +34,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockShearEntityEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityDropItemEvent;
@@ -85,7 +86,9 @@ final class Listeners implements Listener {
                 mob.getPersistentDataContainer().set(MobStacking.SIZE, PersistentDataType.INTEGER, size);
             }
         }
-        if (s.chunkCap() > 0 && stacking.countInChunk(mob.getLocation().getChunk(), mob) >= s.chunkCap()) {
+        // Bred babies skip the cap: vanilla has already put the parents on cooldown and taken the food.
+        if (s.chunkCap() > 0 && event.getSpawnReason() != SpawnReason.BREEDING
+                && stacking.countInChunk(mob.getLocation().getChunk(), mob) >= s.chunkCap()) {
             event.setCancelled(true);
             return;
         }

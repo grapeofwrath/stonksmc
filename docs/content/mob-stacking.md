@@ -38,7 +38,7 @@ When more than one mob dies, drops and XP are given for each.
 - Adults breed in pairs. 6 wheat on a stack of 10 cows breeds 6 of them, and a stack of 3 calves appears.
 - Babies grow up a little, as when fed one at a time.
 
-Bred animals stay apart from the rest until their breeding cooldown ends. Horses, wolves, cats and other tameable mobs, and turtles, frogs, sniffers, pandas and axolotls, are fed one at a time.
+Bred animals stay apart from the rest until their breeding cooldown ends, and animals in love never stack, so two fed by hand find each other. Horses, wolves, cats and other tameable mobs, and turtles, frogs, sniffers, pandas and axolotls, are fed one at a time.
 
 ## Eggs
 
