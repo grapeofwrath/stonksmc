@@ -1,4 +1,4 @@
-"""Stacking with a real player: sword kills and Sweeping Edge, /stonks stack info and the hoe, the items that
+"""Stacking with a real player: sword kills and Sharpness, /stonks stack info and the hoe, the items that
 split one mob off a stack (name tag, shears, lead), and stacking spawners.
 
 Run with the playtest server and client up (tools/playtest/server, then tools/playtest/client). It edits
@@ -107,8 +107,8 @@ try:
     lc()
     ok(cnt(s) == 1 and size(one(s)) == 9, "one hit, 9 left", f"count {cnt(s)} size {size(one(s))}")
 
-    sect("Sweeping Edge III takes four")
-    hold("minecraft:diamond_sword[enchantments={sweeping_edge:3}]")
+    sect("Sharpness III takes four")
+    hold("minecraft:diamond_sword[enchantments={sharpness:3}]")
     weak(s)
     lc()
     ok(cnt(s) == 1 and size(one(s)) == 5, "one hit, 5 left", f"count {cnt(s)} size {size(one(s))}")

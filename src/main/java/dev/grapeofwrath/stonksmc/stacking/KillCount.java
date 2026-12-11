@@ -54,7 +54,7 @@ public final class KillCount {
     }
 
     /// @param causes keyed by damage cause name, upper case
-    /// @param enchants keyed by enchantment key, e.g. `minecraft:sweeping_edge`
+    /// @param enchants keyed by enchantment key, e.g. `minecraft:sharpness`
     /// @param maxPerHit cap on the total; 0 for none
     /// @param enchantsPlayerOnly enchantment bonuses only count when a player made the kill
     public record Rules(Rule defaultRule, Map<String, Rule> causes, Map<String, EnchantRule> enchants,

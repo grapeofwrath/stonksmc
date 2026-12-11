@@ -25,7 +25,7 @@ Tamed, leashed, ridden and player-named mobs never stack. Bosses, villagers and 
 
 Most deaths kill one mob, and the rest of the stack carries on at full health. Some kill the whole stack: falls, lava, fire, the void, drowning, suffocation and explosions.
 
-**Sweeping Edge** kills one more mob per level when a player swings it.
+**Sharpness** kills one more mob per level when a player hits with it.
 
 When more than one mob dies, drops and XP are given for each.
 

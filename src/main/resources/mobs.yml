@@ -17,7 +17,7 @@
 #   match-traits: { age: false, equipment: false }
 #   display: { format: "<green>x<size></green> Zombie <gray>Lv <level>" }
 #   death-causes: { FALL: one, FIRE_TICK: 5 }
-#   enchantments: { "minecraft:sweeping_edge": { per-level: 2 } }
+#   enchantments: { "minecraft:sharpness": { per-level: 2 } }
 #   ai: { disable: true, min-size: 5 }
 #   drops: { mode: multiply }
 

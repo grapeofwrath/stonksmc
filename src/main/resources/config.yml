@@ -96,9 +96,9 @@ stacking:
 
     # Extra kills from enchantments on the killer's main-hand item: level x per-level, for the listed causes.
     enchantments:
-      "minecraft:sweeping_edge":
+      "minecraft:sharpness":
         per-level: 1
-        causes: [ENTITY_ATTACK, ENTITY_SWEEP_ATTACK]
+        causes: [ENTITY_ATTACK]
     # Enchantment bonuses only count for kills by players.
     enchantments-player-only: true
 

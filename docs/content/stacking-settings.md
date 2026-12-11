@@ -59,9 +59,9 @@ death-causes:
 
 ```yaml
 enchantments:
-  "minecraft:sweeping_edge":
+  "minecraft:sharpness":
     per-level: 1
-    causes: [ENTITY_ATTACK, ENTITY_SWEEP_ATTACK]
+    causes: [ENTITY_ATTACK]
 ```
 
 ### Drops

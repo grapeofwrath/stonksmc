@@ -14,7 +14,7 @@ head (`x12 Zombie`). The stack size is kept in the mob's persistent data, so sta
   colour and shearing, villager profession, slime size, variants, equipment, spawn reason, LevelledMobs level).
 - **Chunk cap**: at most `chunk-cap` stacks (or mobs) of a type per chunk; further spawns are cancelled.
 - **Deaths**: by damage cause, a death takes `one`, `all` or a number of the stack (falls, lava, the void
-  take all by default). Enchantments add more: Sweeping Edge kills one more per level by default.
+  take all by default). Enchantments add more: Sharpness kills one more per level by default.
   Drops and XP scale with the kills (loot-table rolls, or multiplied).
 - **AI**: optionally off for stacks (e.g. spawner mobs), so farms cost less.
 - **Per mob**: `mobs.yml` overrides any of `stacking.defaults` for one entity type.

@@ -10,12 +10,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 class KillCountTest {
-    private static final String SWEEP = "minecraft:sweeping_edge";
+    private static final String SHARP = "minecraft:sharpness";
 
     private static KillCount.Rules rules(int maxPerHit, boolean playerOnly) {
         return new KillCount.Rules(new KillCount.One(),
                 Map.of("FALL", new KillCount.All(), "FIRE_TICK", new KillCount.Count(5)),
-                Map.of(SWEEP, new KillCount.EnchantRule(1, Set.of("ENTITY_ATTACK", "ENTITY_SWEEP_ATTACK"))),
+                Map.of(SHARP, new KillCount.EnchantRule(1, Set.of("ENTITY_ATTACK"))),
                 maxPerHit, playerOnly);
     }
 
@@ -33,21 +33,21 @@ class KillCountTest {
 
     @Test
     void enchantmentsAddPerLevel() {
-        assertEquals(4, KillCount.resolve(rules(0, true), 20, "ENTITY_ATTACK", Map.of(SWEEP, 3), true));
-        assertEquals(1, KillCount.resolve(rules(0, true), 20, "PROJECTILE", Map.of(SWEEP, 3), true));
-        assertEquals(1, KillCount.resolve(rules(0, true), 20, "ENTITY_ATTACK", Map.of("minecraft:sharpness", 5), true));
+        assertEquals(4, KillCount.resolve(rules(0, true), 20, "ENTITY_ATTACK", Map.of(SHARP, 3), true));
+        assertEquals(1, KillCount.resolve(rules(0, true), 20, "PROJECTILE", Map.of(SHARP, 3), true));
+        assertEquals(1, KillCount.resolve(rules(0, true), 20, "ENTITY_ATTACK", Map.of("minecraft:sweeping_edge", 5), true));
     }
 
     @Test
     void enchantmentsPlayerOnly() {
-        assertEquals(1, KillCount.resolve(rules(0, true), 20, "ENTITY_ATTACK", Map.of(SWEEP, 3), false));
-        assertEquals(4, KillCount.resolve(rules(0, false), 20, "ENTITY_ATTACK", Map.of(SWEEP, 3), false));
+        assertEquals(1, KillCount.resolve(rules(0, true), 20, "ENTITY_ATTACK", Map.of(SHARP, 3), false));
+        assertEquals(4, KillCount.resolve(rules(0, false), 20, "ENTITY_ATTACK", Map.of(SHARP, 3), false));
     }
 
     @Test
     void capAndClamp() {
         assertEquals(10, KillCount.resolve(rules(10, true), 50, "FALL", Map.of(), false));
-        assertEquals(2, KillCount.resolve(rules(0, true), 2, "ENTITY_ATTACK", Map.of(SWEEP, 3), true));
+        assertEquals(2, KillCount.resolve(rules(0, true), 2, "ENTITY_ATTACK", Map.of(SHARP, 3), true));
         assertEquals(1, KillCount.resolve(rules(0, true), 1, "FALL", Map.of(), false));
     }
 
