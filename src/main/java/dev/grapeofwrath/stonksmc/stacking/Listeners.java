@@ -1,16 +1,34 @@
 package dev.grapeofwrath.stonksmc.stacking;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.entity.Shearable;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.GameRules;
 import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
+import org.bukkit.entity.Axolotl;
+import org.bukkit.entity.ExperienceOrb;
+import org.bukkit.entity.Frog;
+import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Nautilus;
+import org.bukkit.entity.Ocelot;
+import org.bukkit.entity.Panda;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Sniffer;
+import org.bukkit.entity.Tameable;
+import org.bukkit.entity.Turtle;
 import org.bukkit.entity.ZombieVillager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.BlockShearEntityEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -19,6 +37,7 @@ import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootContext;
@@ -137,25 +156,119 @@ final class Listeners implements Listener {
 
     // ------------------------------------------------------------------ interactions and changes
 
-    /// Interactions that change one mob (name tag, shears, dye, lead, bucket, saddle, breeding food, curing
-    /// a zombie villager) split it off the stack first, so they don't change the whole stack.
+    /// Interactions that change one mob (name tag, dye, lead, bucket, saddle, curing a zombie villager) split it
+    /// off the stack first, so they don't change the whole stack. Shears and breeding food work on the whole
+    /// stack, as far as the shears' durability or the food in hand goes, unless `interactions` turns that off.
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
         if (!(event.getRightClicked() instanceof Mob mob) || MobStacking.size(mob) <= 1) return;
-        ItemStack item = event.getPlayer().getInventory().getItem(event.getHand());
+        Player player = event.getPlayer();
+        ItemStack item = player.getInventory().getItem(event.getHand());
+        if (item == null || item.isEmpty()) return;
+        MobSettings s = stacking.settings(mob);
+        var whole = s == null ? new MobSettings.Interactions(false, false) : s.interactions();
+
+        if (item.getType() == Material.SHEARS && mob instanceof Shearable) {
+            if (whole.shearWholeStack()) {
+                // The rest of the shearing is in onShear, once the shears' durability is known to cover the stack.
+                stacking.keep(mob, Math.min(MobStacking.size(mob), usesLeft(player, item)));
+            } else {
+                stacking.splitOne(mob);
+            }
+            return;
+        }
+        if (mob instanceof Animals animal && animal.isBreedItem(item) && feedsAsStack(animal)) {
+            if (whole.feedWholeStack() && feed(event, animal, item)) return;
+            stacking.splitOne(mob);
+            return;
+        }
         if (!changesOne(mob, item)) return;
         stacking.splitOne(mob);
         if (item.getType() == Material.NAME_TAG) stacking.display().clear(mob);
     }
 
     private static boolean changesOne(Mob mob, ItemStack item) {
-        if (item == null || item.isEmpty()) return false;
         Material m = item.getType();
         String name = m.name();
-        return m == Material.NAME_TAG || m == Material.SHEARS || m == Material.LEAD || m == Material.SADDLE
+        return m == Material.NAME_TAG || m == Material.LEAD || m == Material.SADDLE
                 || name.endsWith("_DYE") || name.endsWith("BUCKET")
                 || (mob instanceof Animals a && a.isBreedItem(item))
                 || (mob instanceof ZombieVillager && m == Material.GOLDEN_APPLE);
+    }
+
+    /// Animals whose feeding is plain breeding or growing up. Taming, trust, eggs, buckets and the like stay
+    /// one mob at a time.
+    private static boolean feedsAsStack(Animals a) {
+        return !(a instanceof Tameable || a instanceof AbstractHorse || a instanceof Ocelot || a instanceof Turtle
+                || a instanceof Sniffer || a instanceof Frog || a instanceof Axolotl || a instanceof Panda
+                || a instanceof HappyGhast || a instanceof Nautilus);
+    }
+
+    /// How many more uses the shears in hand have (unlimited in creative or when unbreakable).
+    private static int usesLeft(Player player, ItemStack item) {
+        if (player.getGameMode() == GameMode.CREATIVE || item.hasData(DataComponentTypes.UNBREAKABLE)) return Integer.MAX_VALUE;
+        Integer max = item.getData(DataComponentTypes.MAX_DAMAGE);
+        if (max == null) return Integer.MAX_VALUE;
+        Integer damage = item.getData(DataComponentTypes.DAMAGE);
+        return Math.max(1, max - (damage == null ? 0 : damage));
+    }
+
+    /// Feeds as much of the stack as the food in hand allows: adults breed in pairs, babies grow up.
+    /// @return whether the stack was fed (otherwise vanilla feeds one mob)
+    private boolean feed(PlayerInteractEntityEvent event, Animals animal, ItemStack item) {
+        Player player = event.getPlayer();
+        boolean creative = player.getGameMode() == GameMode.CREATIVE;
+        int size = MobStacking.size(animal);
+        int food = creative ? size : item.getAmount();
+        int fed;
+        if (animal.isAdult()) {
+            if (!animal.canBreed() || animal.isLoveMode()) return false;
+            fed = Math.min(size, food) / 2 * 2;
+            if (fed < 2) return false;
+            stacking.keep(animal, fed);
+            Mob babies = stacking.spawnCopy(animal, fed / 2);
+            if (babies instanceof Ageable baby) baby.setBaby();
+            animal.setLoveModeTicks(0);
+            animal.setAge(6000); // vanilla's breeding cooldown
+            int xp = 0;
+            for (int i = 0; i < fed / 2; i++) xp += ThreadLocalRandom.current().nextInt(1, 8);
+            if (animal.getWorld().getGameRuleValue(GameRules.MOB_DROPS) != Boolean.FALSE) {
+                int total = xp;
+                animal.getWorld().spawn(animal.getLocation(), ExperienceOrb.class, orb -> orb.setExperience(total));
+            }
+            animal.getWorld().spawnParticle(Particle.HEART, animal.getLocation().add(0, animal.getHeight(), 0), 7, .4, .3, .4);
+        } else {
+            if (animal.getAgeLock()) return false;
+            fed = Math.min(size, food);
+            stacking.keep(animal, fed);
+            int age = animal.getAge();
+            animal.setAge(Math.min(0, age + (int) (-age / 20 * 0.1f) * 20)); // vanilla's growth per feeding
+            animal.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, animal.getLocation().add(0, animal.getHeight(), 0), 7, .4, .3, .4);
+        }
+        event.setCancelled(true);
+        if (!creative) item.subtract(fed);
+        player.swingHand(event.getHand());
+        return true;
+    }
+
+    /// Shearing a stack shears all of it (onInteract has already split off what the shears can't cover):
+    /// drops for each mob, and the shears worn once per mob.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onShear(PlayerShearEntityEvent event) {
+        if (!(event.getEntity() instanceof Mob mob)) return;
+        int size = MobStacking.size(mob);
+        if (size <= 1) return;
+        event.setDrops(multiply(event.getDrops(), size));
+        if (event.getPlayer().getGameMode() != GameMode.CREATIVE) {
+            // Vanilla wears the shears once after this event.
+            event.getPlayer().damageItemStack(event.getHand(), size - 1);
+        }
+    }
+
+    /// Dispensers shear one mob at a time.
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDispenserShear(BlockShearEntityEvent event) {
+        if (event.getEntity() instanceof Mob mob && MobStacking.size(mob) > 1) stacking.splitOne(mob);
     }
 
     /// A stack that turns into another mob (zombie to drowned, pig to piglin...) stays a stack.

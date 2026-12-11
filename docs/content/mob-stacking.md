@@ -7,7 +7,7 @@ Alike mobs near each other merge into one mob with a label, like **x12 Zombie**.
 
 Mobs of the same type, close together, with the same traits:
 
-- baby or adult
+- baby or adult, and breeding cooldown
 - sheep colour, and sheared or not
 - villager profession, type and level
 - slime and magma cube size
@@ -25,9 +25,20 @@ Most deaths kill one mob, and the rest of the stack carries on at full health. S
 
 When more than one mob dies, drops and XP are given for each.
 
-## Using items on a stack
+## Shearing and feeding
 
-A name tag, shears, dye, a lead, a bucket, a saddle, breeding food, or a golden apple on a zombie villager only affect one mob. That mob leaves the stack first.
+**Shears** shear the whole stack, with wool for each sheep. Each sheep uses one durability; if the shears run out first, only that many are sheared.
+
+**Breeding food** feeds the whole stack, one item per mob, as far as the food in your hand goes:
+
+- Adults breed in pairs. 6 wheat on a stack of 10 cows breeds 6 of them, and a stack of 3 calves appears.
+- Babies grow up a little, as when fed one at a time.
+
+Bred animals stay apart from the rest until their breeding cooldown ends. Horses, wolves, cats and other tameable mobs, and turtles, frogs, sniffers, pandas and axolotls, are fed one at a time.
+
+## Other items
+
+A name tag, dye, a lead, a bucket, a saddle, or a golden apple on a zombie villager only affect one mob. That mob leaves the stack first. Dispensers shear one mob at a time.
 
 ## Transforming
 

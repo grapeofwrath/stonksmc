@@ -28,8 +28,11 @@ stacking:
 
   # Everything under "defaults" can be overridden per mob type in mobs.yml.
   defaults:
-    # Spawn reasons whose mobs stack (CreatureSpawnEvent.SpawnReason names).
-    spawn-reasons: [NATURAL, SPAWNER, TRIAL_SPAWNER, SPAWNER_EGG, CHUNK_GEN, REINFORCEMENTS, PATROL, RAID, JOCKEY, MOUNT, DEFAULT]
+    # Spawn reasons whose mobs stack (CreatureSpawnEvent.SpawnReason names). Left out by default: COMMAND (/summon),
+    # CUSTOM (other plugins' mobs), BUCKET, and golems, withers and other built or summoned mobs.
+    spawn-reasons: [NATURAL, CHUNK_GEN, DEFAULT, SPAWNER, TRIAL_SPAWNER, SPAWNER_EGG, BREEDING, EGG, DISPENSE_EGG,
+      SLIME_SPLIT, NETHER_PORTAL, BEEHIVE, OCELOT_BABY, SILVERFISH_BLOCK, LIGHTNING, REINFORCEMENTS, PATROL, RAID,
+      VILLAGE_INVASION, JOCKEY, MOUNT, DROWNED, FROZEN, PIGLIN_ZOMBIFIED, INFECTION, CURED, SHEARED, METAMORPHOSIS]
 
     # Mobs within this many blocks merge into one stack.
     merge-radius: 6.0
@@ -47,14 +50,14 @@ stacking:
 
     # Mobs only merge when these match.
     match-traits:
-      age: true                 # baby or adult
+      age: true                 # baby or adult, and breeding cooldown or love mode
       sheep-color: true
       sheared: true
       villager-profession: true # profession, villager type and level (zombie villagers too)
       slime-size: true          # slimes and magma cubes
       variant: true             # cat, frog, horse, llama, axolotl, rabbit, fox, parrot, wolf, pig, cow, chicken...
       equipment: true           # held items and armor
-      spawn-reason: true        # spawner mobs only merge with spawner mobs
+      spawn-reason: true        # spawner (and trial spawner) mobs only merge with spawner mobs
       level: true               # LevelledMobs level (only with LevelledMobs support)
 
     # The stack's label, shown above the mob.
@@ -108,6 +111,16 @@ stacking:
       disable: false
       min-size: 2
       spawn-reasons: [SPAWNER, TRIAL_SPAWNER]
+
+    # Right-clicking a stack. Other items that change one mob (name tag, dye, lead, bucket...) take it off the
+    # stack first.
+    interactions:
+      # Shears shear the whole stack, one use of durability per mob (as many as the shears have left).
+      # false: shears take one mob off the stack and shear it.
+      shear-whole-stack: true
+      # Breeding food feeds the whole stack, one item per mob, as far as the food in hand goes: adults breed in
+      # pairs (a stack of babies spawns beside them), babies grow. false: one mob at a time.
+      feed-whole-stack: true
 
     # Only with LevelledMobs support.
     levelledmobs:

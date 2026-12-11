@@ -31,7 +31,7 @@ tools/playtest/stop                            # client, display and server
 |---|---|
 | `stacking.py` | Merging on spawn and by the merge task, labels, deaths one at a time and whole, drops, traits, max size, `min-to-stack`, chunk cap, split, `mobs.yml` overrides, AI off, text-display labels (about 1 minute) |
 | `stacking.py --levelledmobs` | With LevelledMobs: no merging until levelled, one stack per level, level tolerance, survivors keep their level, text-display labels beside LevelledMobs' nametag, multiplied drops |
-| `player.py` | With the client: sword kills, Sweeping Edge kills, `/stonks stack info` on the looked-at mob, a name tag, shears and a lead each splitting one mob off (about 30 seconds) |
+| `player.py` | With the client: sword kills, Sweeping Edge kills, `/stonks stack info` on the looked-at mob, shearing and feeding whole stacks (and one at a time with that off), a name tag and a lead splitting one mob off (about 45 seconds) |
 
 - Each script starts with `from playtest import *` (`tests/playtest.py`: RCON, the client and the checks).
 - `stacking.py` edits `run-test/plugins/StonksMC/config.yml` and `mobs.yml` (adding `COMMAND` to the spawn

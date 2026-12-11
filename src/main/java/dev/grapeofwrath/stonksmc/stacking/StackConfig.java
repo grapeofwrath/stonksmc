@@ -101,7 +101,7 @@ public record StackConfig(
 
     private static MobSettings withEnabled(MobSettings s, boolean enabled) {
         return new MobSettings(enabled, s.spawnReasons(), s.mergeRadius(), s.maxSize(), s.minToStack(), s.chunkCap(), s.match(),
-                s.display(), s.kills(), s.drops(), s.ai(), s.levelled());
+                s.display(), s.kills(), s.drops(), s.ai(), s.levelled(), s.interactions());
     }
 
     private static ConfigurationSection section(ConfigurationSection mobsFile, EntityType t) {

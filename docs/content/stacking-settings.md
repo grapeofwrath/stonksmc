@@ -21,12 +21,12 @@ Everything under `stacking.defaults`. Each can be changed per mob type in [`mobs
 
 | Key | Default | Meaning |
 |---|---|---|
-| `spawn-reasons` | natural, spawners, eggs and others | Spawn reasons whose mobs stack. `COMMAND` (`/summon`) isn't one |
+| `spawn-reasons` | Natural, bred, spawners, eggs and most others | [Spawn reasons](https://jd.papermc.io/paper/org/bukkit/event/entity/CreatureSpawnEvent.SpawnReason.html) whose mobs stack. Left out: `COMMAND` (`/summon`), `CUSTOM` (other plugins' mobs), `BUCKET`, and built mobs like golems |
 | `merge-radius` | `6.0` | Blocks within which mobs merge |
 | `max-size` | `50` | Largest stack |
 | `min-to-stack` | `2` | Alike mobs needed nearby before a new stack forms |
 | `chunk-cap` | `8` | Most stacks (or mobs) of one type per chunk. Spawns past it are cancelled. `0` = no cap |
-| `match-traits` | all `true` | Traits that must match to merge: `age`, `sheep-color`, `sheared`, `villager-profession`, `slime-size`, `variant`, `equipment`, `spawn-reason`, `level` |
+| `match-traits` | all `true` | Traits that must match to merge: `age`, `sheep-color`, `sheared`, `villager-profession`, `slime-size`, `variant`, `equipment`, `spawn-reason` (spawner mobs apart from the rest), `level` |
 | `max-kills-per-hit` | `0` | Most mobs one death can take. `0` = no cap |
 | `enchantments-player-only` | `true` | Enchantment kills only count for players |
 
@@ -71,6 +71,13 @@ enchantments:
 | `drops.max-rolls` | `64` | Most loot-table rolls per death; the rest multiply |
 
 XP is always multiplied.
+
+### Interactions
+
+| Key | Default | Meaning |
+|---|---|---|
+| `interactions.shear-whole-stack` | `true` | Shears shear the whole stack, one durability per mob. `false`: one mob at a time |
+| `interactions.feed-whole-stack` | `true` | Breeding food feeds the whole stack, one item per mob. `false`: one mob at a time |
 
 ### AI
 

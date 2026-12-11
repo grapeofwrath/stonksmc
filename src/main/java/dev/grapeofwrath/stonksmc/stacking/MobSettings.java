@@ -26,7 +26,8 @@ public record MobSettings(
         KillCount.Rules kills,
         Drops drops,
         Ai ai,
-        Levelled levelled) {
+        Levelled levelled,
+        Interactions interactions) {
 
     public record Match(boolean age, boolean sheepColor, boolean sheared, boolean villager, boolean slimeSize,
                         boolean variant, boolean equipment, boolean spawnReason, boolean level) {}
@@ -47,6 +48,10 @@ public record MobSettings(
     public record Ai(boolean disable, int minSize, Set<SpawnReason> spawnReasons) {}
 
     public record Levelled(int tolerance, int waitTicks, DropsMode dropsMode) {}
+
+    /// @param shearWholeStack shears shear every mob of a stack, as far as their durability goes
+    /// @param feedWholeStack breeding food feeds every mob of a stack, as far as the food in hand goes
+    public record Interactions(boolean shearWholeStack, boolean feedWholeStack) {}
 
     /// @param s the merged section
     /// @param enabled whether the type stacks
@@ -125,10 +130,14 @@ public record MobSettings(
                 parseEnum(DropsMode.class, s.getString("levelledmobs.drops-mode", "multiply"), DropsMode.MULTIPLY,
                         "levelledmobs.drops-mode", warn));
 
+        var interactions = new Interactions(
+                s.getBoolean("interactions.shear-whole-stack", true),
+                s.getBoolean("interactions.feed-whole-stack", true));
+
         return new MobSettings(enabled, reasons(s, "spawn-reasons", warn), Math.max(0, s.getDouble("merge-radius", 6)),
                 Math.max(1, s.getInt("max-size", 50)), Math.max(2, s.getInt("min-to-stack", 2)),
                 Math.max(0, s.getInt("chunk-cap", 0)),
-                match, display, kills, drops, ai, levelled);
+                match, display, kills, drops, ai, levelled, interactions);
     }
 
     private static Set<SpawnReason> reasons(ConfigurationSection s, String path, Consumer<String> warn) {

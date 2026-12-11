@@ -18,8 +18,9 @@ head (`x12 Zombie`). The stack size is kept in the mob's persistent data, so sta
   Drops and XP scale with the kills (loot-table rolls, or multiplied).
 - **AI**: optionally off for stacks (e.g. spawner mobs), so farms cost less.
 - **Per mob**: `mobs.yml` overrides any of `stacking.defaults` for one entity type.
-- **Interactions** that change one mob (name tag, shears, dye, lead, bucket, saddle, breeding food) split it
-  off the stack first.
+- **Shearing and feeding**: shears shear the whole stack (one durability per mob), and breeding food feeds it
+  (one item per mob: adults breed in pairs, babies grow). Both can be turned off per mob.
+- **Other interactions** that change one mob (name tag, dye, lead, bucket, saddle) split it off the stack first.
 - **LevelledMobs** (optional, no code dependency): only same-level mobs stack, new mobs wait to be levelled,
   the label becomes a text display above LevelledMobs' nametag, and levelled drops are multiplied.
 

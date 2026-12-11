@@ -215,11 +215,17 @@ public final class MobStacking {
     /// Splits one mob off a stack: `mob` becomes a single mob and the rest go to a new stack beside it.
     /// @return the new stack, or null if `mob` was single or the copy couldn't spawn
     Mob splitOne(Mob mob) {
+        return keep(mob, 1);
+    }
+
+    /// Leaves `n` mobs in `mob`'s stack and spawns the rest beside it as a stack of their own.
+    /// @return the rest, or null if there was nothing to split off (or it couldn't spawn)
+    Mob keep(Mob mob, int n) {
         int size = size(mob);
-        if (size <= 1) return null;
-        Mob rest = spawnCopy(mob, size - 1);
+        if (n < 1 || n >= size) return null;
+        Mob rest = spawnCopy(mob, size - n);
         if (rest == null) return null;
-        setSize(mob, 1);
+        setSize(mob, n);
         return rest;
     }
 

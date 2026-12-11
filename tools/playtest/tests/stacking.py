@@ -160,6 +160,29 @@ try:
         nap(0.5)
         ok(cnt(sel("sheep", x)) == 8, "10 colours, only 8 stacks in the chunk", f"count {cnt(sel('sheep', x))}")
 
+        sect("spawn reasons: bred and mixed mobs stack, spawner mobs keep apart")
+        x = spot()
+
+        def place(at, reason):
+            """A still cow at x+at whose spawn reason is reason (/summon always gives COMMAND)."""
+            r(f'summon cow {x + at} {Y} {Z} {{NoAI:1b,Tags:["probe"]}}',
+              f'data modify entity @e[tag=probe,limit=1] "Paper.SpawnReason" set value "{reason}"',
+              "tag @e[tag=probe] remove probe")
+
+        place(0, "BREEDING")
+        place(2, "BREEDING")
+        place(16, "CHUNK_GEN")
+        place(17, "NATURAL")
+        place(18, "BREEDING")
+        place(32, "SPAWNER")
+        place(33, "NATURAL")
+        nap(5)  # the merge task, not a spawn, has to stack these
+        cows = lambda at: f"@e[type=cow,x={x + at},y={Y},z={Z},distance=..3]"
+        ok(cnt(cows(1)) == 1 and size(cows(1)[:-1] + ",limit=1]") == 2, "two bred cows stack", f"count {cnt(cows(1))}")
+        ok(cnt(cows(17)) == 1 and size(cows(17)[:-1] + ",limit=1]") == 3, "chunk-gen, natural and bred cows stack together",
+           f"count {cnt(cows(17))}")
+        ok(cnt(cows(32.5)) == 2, "a spawner cow stays apart from a natural one", f"count {cnt(cows(32.5))}")
+
         sect("merge task joins stacks that meet")
         x = spot()
         configure(lambda c: c.replace("merge-radius: 6.0", "merge-radius: 2.0"))

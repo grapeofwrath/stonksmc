@@ -2,6 +2,7 @@ package dev.grapeofwrath.stonksmc.stacking;
 
 import dev.grapeofwrath.stonksmc.compat.LevelledMobsCompat;
 import org.bukkit.entity.Ageable;
+import org.bukkit.entity.Animals;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Slime;
@@ -36,6 +37,11 @@ final class Traits {
     /// @param bReason b's spawn reason (b may not be spawned yet)
     static boolean match(Mob a, Mob b, MobSettings.Match m, SpawnReason bReason, boolean levelled, int tolerance) {
         if (m.age() && a instanceof Ageable x && b instanceof Ageable y && x.isAdult() != y.isAdult()) return false;
+        // Bred or in-love animals wait out their cooldown apart, so the rest of a stack can still be fed.
+        if (m.age() && a instanceof Animals x && b instanceof Animals y
+                && ((x.getAge() > 0) != (y.getAge() > 0) || x.isLoveMode() != y.isLoveMode())) {
+            return false;
+        }
         if (a instanceof Sheep x && b instanceof Sheep y) {
             if (m.sheepColor() && x.getColor() != y.getColor()) return false;
             if (m.sheared() && x.isSheared() != y.isSheared()) return false;
@@ -53,7 +59,7 @@ final class Traits {
         if (m.slimeSize() && a instanceof Slime x && b instanceof Slime y && x.getSize() != y.getSize()) return false;
         if (m.variant() && !sameVariant(a, b)) return false;
         if (m.equipment() && !sameEquipment(a.getEquipment(), b.getEquipment())) return false;
-        if (m.spawnReason() && a.getEntitySpawnReason() != bReason) return false;
+        if (m.spawnReason() && fromSpawner(a.getEntitySpawnReason()) != fromSpawner(bReason)) return false;
         if (levelled && m.level()) {
             Integer x = LevelledMobsCompat.level(a);
             Integer y = LevelledMobsCompat.level(b);
@@ -61,6 +67,11 @@ final class Traits {
             if (x != null && Math.abs(x - y) > tolerance) return false;
         }
         return true;
+    }
+
+    /// Spawner and trial-spawner mobs are kept apart from the rest; other spawn reasons all mix.
+    static boolean fromSpawner(SpawnReason reason) {
+        return reason == SpawnReason.SPAWNER || reason == SpawnReason.TRIAL_SPAWNER;
     }
 
     private static boolean sameVariant(Mob a, Mob b) {

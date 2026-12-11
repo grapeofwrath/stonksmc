@@ -14,6 +14,7 @@ import java.util.UUID;
 final class MergeTask implements Runnable {
     private final MobStacking stacking;
     private final Map<UUID, Integer> cursor = new HashMap<>();
+    private int firstWorld;
 
     MergeTask(MobStacking stacking) {
         this.stacking = stacking;
@@ -22,8 +23,12 @@ final class MergeTask implements Runnable {
     @Override
     public void run() {
         int budget = stacking.config().maxChecksPerRun();
-        for (World world : Bukkit.getWorlds()) {
-            if (budget <= 0) break;
+        // Each run starts at the next world, so a busy world can't use up every run's budget.
+        List<World> worlds = Bukkit.getWorlds();
+        if (worlds.isEmpty()) return;
+        firstWorld = (firstWorld + 1) % worlds.size();
+        for (int w = 0; w < worlds.size() && budget > 0; w++) {
+            World world = worlds.get((firstWorld + w) % worlds.size());
             if (!stacking.config().worldEnabled(world)) continue;
             List<Mob> mobs = List.copyOf(world.getEntitiesByClass(Mob.class));
             if (mobs.isEmpty()) continue;
