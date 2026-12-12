@@ -1,7 +1,7 @@
 ---
 title: "Stacking settings"
 ---
-In `config.yml` under `stacking`. Apply with `/stonks reload`.
+In `config.yml` under `stacking`. Apply with `/stonks reload`. The whole file is on [Configuration](configuration.md#default-configyml).
 
 ## General
 
@@ -87,9 +87,3 @@ XP is always multiplied.
 | `ai.disable` | `false` | Turn off AI on stacks. They still fall and can be pushed |
 | `ai.min-size` | `2` | Smallest stack that goes idle |
 | `ai.spawn-reasons` | `[SPAWNER, TRIAL_SPAWNER]` | Only stacks from these spawn reasons go idle |
-
-## Default config.yml
-
-The file as StonksMC first writes it.
-
-{{< config "config.yml" >}}

@@ -20,4 +20,4 @@ WARDEN:
   enabled: false
 ```
 
-The defaults cap slimes and magma cubes at 10, and turn stacking off for the ender dragon, wither, elder guardian and warden.
+The [default `mobs.yml`](configuration.md#default-mobsyml) caps slimes and magma cubes at 10, and turns stacking off for the ender dragon, wither, elder guardian and warden.

@@ -13,4 +13,4 @@ StonksMC is a plugin for Purpur servers that stacks things so big farms and crow
 | For | Pages |
 |---|---|
 | Players | [Mob stacking](mob-stacking.md), [Item stacking](item-stacking.md), [Spawner stacking](spawner-stacking.md) |
-| Server owners | [Installation](installation.md), [Commands](commands.md), [Stacking settings](stacking-settings.md), [Per-mob settings](per-mob-settings.md), [LevelledMobs](levelledmobs.md) |
+| Server owners | [Installation](installation.md), [Configuration](configuration.md), [Commands](commands.md), [Stacking settings](stacking-settings.md), [Per-mob settings](per-mob-settings.md), [LevelledMobs](levelledmobs.md) |
