@@ -89,6 +89,10 @@ stacking:
       level-tolerance: 0
       wait-ticks: 20
       drops-mode: multiply
+      show-health: hostile
+      health-format: " <health_color><health_rounded></health_color><white>ꓧꓑ</white>"
+      health-tier-size: 25
+      health-colors: ["#22E76B", "#528CFF", "#FFCD56", "#FE803C", "#F2003D", "#B447FF"]
 
 item-stacking:
   enabled: true

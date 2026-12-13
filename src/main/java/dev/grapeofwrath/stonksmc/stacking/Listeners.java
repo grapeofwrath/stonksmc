@@ -368,7 +368,7 @@ final class Listeners implements Listener {
     private void refreshHealth(Entity e) {
         if (!(e instanceof Mob mob) || MobStacking.size(mob) <= 1) return;
         MobSettings s = stacking.settings(mob);
-        if (s == null || !s.display().usesHealth()) return;
+        if (s == null || !(s.display().usesHealth() || stacking.display().showsHealth(mob, s))) return;
         Bukkit.getScheduler().runTask(stacking.plugin(), () -> {
             if (mob.isValid() && !mob.isDead()) stacking.refresh(mob);
         });

@@ -5,6 +5,7 @@ Run with the playtest server up (tools/playtest/server). It edits run-test/plugi
 mobs.yml (so /summon'ed mobs stack) and puts them back at the end. Pass --levelledmobs when a LevelledMobs
 jar is in run-test/plugins/.
 """
+import math
 import sys
 
 from playtest import *
@@ -385,12 +386,29 @@ try:
         ok(got == [(5, level)], "survivor of 5 keeps the level", f"stacks {got} level {level}")
         ok(cnt(labels(x)) == 1, "one label after the death", f"labels {cnt(labels(x))}")
 
+        sect("LevelledMobs: hostile stacks show the front mob's health")
+        label = f"{labels(x)[:-1]},limit=1]"
+        mob = sel("zombie", x, ",limit=1")
+        hp = lambda: num(r(f"data get entity {mob} Health"), r"data: ([\d.]+)f")
+        # The server shortens nested text in `data get`, so each part of the label is read on its own.
+        label_text = lambda: " ".join(r(f"data get entity {label} text.extra[{i}]{sub}")
+                                     for i in range(5) for sub in ("", ".extra[0]", ".extra[1]"))
+        text = label_text()
+        full = hp()
+        ok("ꓧꓑ" in text and f"{math.ceil(full)}" in text, "label shows the survivor's health", f"hp {full}")
+        r(f"damage {mob} 3 minecraft:generic")
+        nap(0.5)
+        text = label_text()
+        ok(f"{math.ceil(hp())}" in text and hp() < full, "health updates after a hit", f"hp {hp()}")
+
         sect("LevelledMobs: drops multiply for levelled stacks")
         x = spot()
         summon("sheep", x, 6, "{Color:14,NoAI:1b}")
         nap(5)
         got = stacks("sheep", x)
         ok(len(got) == 1 and got[0][0] == 6, "6 levelled sheep stack", f"stacks {got}")
+        text = " ".join(r(f"data get entity {labels(x)[:-1]},limit=1] text.extra[{i}]") for i in range(6))
+        ok("ꓧꓑ" not in text, "passive stacks show no health", text.strip()[-60:])
         r("kill @e[type=item]")
         r(f"damage {sel('sheep', x, ',limit=1')} 1000 minecraft:fall")
         nap(1.0)

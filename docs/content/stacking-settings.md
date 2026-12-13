@@ -37,7 +37,7 @@ Under `display`.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `format` | `<yellow>x<size></yellow> <white><type></white><ai>` | [MiniMessage](https://docs.advntr.dev/minimessage/format.html). Placeholders: `<size>`, `<max>`, `<type>`, `<health>`, `<max_health>`, `<level>`, `<ai>` |
+| `format` | `<yellow>x<size></yellow> <white><type></white><ai>` | [MiniMessage](https://docs.advntr.dev/minimessage/format.html). Placeholders: `<size>`, `<max>`, `<type>`, `<health>`, `<health_rounded>`, `<health_color>`…`</health_color>`, `<max_health>`, `<level>`, `<ai>` |
 | `mode` | `auto` | `name` (the mob's name), `text-display` (a label above the mob), or `auto` (text-display with LevelledMobs support) |
 | `always-visible` | `true` | Show the name label without looking at the mob |
 | `hide-at-size-1` | `true` | No label on single mobs |

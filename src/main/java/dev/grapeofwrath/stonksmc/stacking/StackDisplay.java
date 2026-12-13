@@ -3,13 +3,16 @@ package dev.grapeofwrath.stonksmc.stacking;
 import dev.grapeofwrath.stonksmc.compat.LevelledMobsCompat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.TextDisplay;
@@ -76,14 +79,38 @@ final class StackDisplay {
     Component render(Mob mob, MobSettings s, int size, boolean idle) {
         var max = mob.getAttribute(Attribute.MAX_HEALTH);
         Integer level = stacking.levelledSupport() ? LevelledMobsCompat.level(mob) : null;
-        return MM.deserialize(s.display().format(),
+        double hp = mob.getHealth();
+        TagResolver tags = TagResolver.resolver(
                 Placeholder.unparsed("size", Integer.toString(size)),
                 Placeholder.unparsed("max", Integer.toString(s.maxSize())),
                 Placeholder.component("type", Component.translatable(mob.getType())),
-                Placeholder.unparsed("health", fmt(mob.getHealth())),
-                Placeholder.unparsed("max_health", fmt(max != null ? max.getValue() : mob.getHealth())),
+                Placeholder.unparsed("health", fmt(hp)),
+                Placeholder.unparsed("health_rounded", Long.toString((long) Math.ceil(hp))),
+                Placeholder.styling("health_color", healthColor(s.levelled(), hp)),
+                Placeholder.unparsed("max_health", fmt(max != null ? max.getValue() : hp)),
                 Placeholder.unparsed("level", level == null ? "" : level.toString()),
                 Placeholder.component("ai", idle ? MM.deserialize(s.display().aiTag()) : Component.empty()));
+        Component text = MM.deserialize(s.display().format(), tags);
+        if (showsHealth(mob, s)) text = text.append(MM.deserialize(s.levelled().healthFormat(), tags));
+        return text;
+    }
+
+    /// Whether the label carries LevelledMobs-style health: a levelled stack of a kind `show-health` covers.
+    /// The health is the stack's living mob's, the one a single kill takes first.
+    boolean showsHealth(Mob mob, MobSettings s) {
+        if (!stacking.levelledSupport() || LevelledMobsCompat.level(mob) == null) return false;
+        return switch (s.levelled().showHealth()) {
+            case ALL -> true;
+            case HOSTILE -> mob instanceof Enemy;
+            case NONE -> false;
+        };
+    }
+
+    /// The colour of LevelledMobs' `%health-indicator-color%`: one tier per `health-tier-size` of health.
+    static TextColor healthColor(MobSettings.Levelled l, double hp) {
+        int tier = (int) Math.ceil(hp / l.healthTierSize()) - 1;
+        var colors = l.healthColors();
+        return colors.get(Math.clamp(tier, 0, colors.size() - 1));
     }
 
     private static String fmt(double hp) {

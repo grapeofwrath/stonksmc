@@ -1,12 +1,16 @@
 package dev.grapeofwrath.stonksmc.stacking;
 
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -38,7 +42,7 @@ public record MobSettings(
     public record Display(String format, DisplayMode mode, boolean alwaysVisible, boolean hideAtOne,
                           double offset, String aiTag) {
         boolean usesHealth() {
-            return format.contains("<health>") || format.contains("<max_health>");
+            return format.contains("<health") || format.contains("<max_health>");
         }
     }
 
@@ -48,7 +52,14 @@ public record MobSettings(
 
     public record Ai(boolean disable, int minSize, Set<SpawnReason> spawnReasons) {}
 
-    public record Levelled(int tolerance, int waitTicks, DropsMode dropsMode) {}
+    /// Which levelled stacks get LevelledMobs-style health after their label.
+    public enum ShowHealth { HOSTILE, ALL, NONE }
+
+    /// @param healthTierSize health per colour tier of `<health_color>`, as LevelledMobs' health indicator
+    ///                       (`scale × max`)
+    /// @param healthColors the tier colours, lowest first; health past the last tier keeps the last colour
+    public record Levelled(int tolerance, int waitTicks, DropsMode dropsMode, ShowHealth showHealth,
+                           String healthFormat, double healthTierSize, List<TextColor> healthColors) {}
 
     /// @param shearWholeStack shears shear every mob of a stack, as far as their durability goes
     /// @param feedWholeStack breeding food feeds every mob of a stack, as far as the food in hand goes
@@ -129,7 +140,12 @@ public record MobSettings(
                 Math.max(0, s.getInt("levelledmobs.level-tolerance", 0)),
                 Math.max(0, s.getInt("levelledmobs.wait-ticks", 20)),
                 parseEnum(DropsMode.class, s.getString("levelledmobs.drops-mode", "multiply"), DropsMode.MULTIPLY,
-                        "levelledmobs.drops-mode", warn));
+                        "levelledmobs.drops-mode", warn),
+                parseEnum(ShowHealth.class, s.getString("levelledmobs.show-health", "hostile").replace("false", "none"), ShowHealth.HOSTILE,
+                        "levelledmobs.show-health", warn),
+                s.getString("levelledmobs.health-format", DEFAULT_HEALTH_FORMAT),
+                Math.max(1, s.getDouble("levelledmobs.health-tier-size", 25)),
+                colors(s, "levelledmobs.health-colors", warn));
 
         var interactions = new Interactions(
                 s.getBoolean("interactions.shear-whole-stack", true),
@@ -139,6 +155,23 @@ public record MobSettings(
                 Math.max(1, s.getInt("max-size", 50)), Math.max(2, s.getInt("min-to-stack", 2)),
                 Math.max(0, s.getInt("chunk-cap", 0)), s.getBoolean("lay-whole-stack", true),
                 match, display, kills, drops, ai, levelled, interactions);
+    }
+
+    static final String DEFAULT_HEALTH_FORMAT = " <health_color><health_rounded></health_color><white>ꓧꓑ</white>";
+    /// LevelledMobs' default `health-indicator.colored-tiers`.
+    private static final List<String> DEFAULT_HEALTH_COLORS =
+            List.of("#22E76B", "#528CFF", "#FFCD56", "#FE803C", "#F2003D", "#B447FF");
+
+    private static List<TextColor> colors(ConfigurationSection s, String path, Consumer<String> warn) {
+        List<String> raw = s.isList(path) ? s.getStringList(path) : DEFAULT_HEALTH_COLORS;
+        List<TextColor> out = new ArrayList<>();
+        for (String c : raw) {
+            TextColor color = c.startsWith("#") ? TextColor.fromHexString(c) : NamedTextColor.NAMES.value(c.toLowerCase(Locale.ROOT));
+            if (color == null) warn.accept(path + ": unknown colour " + c);
+            else out.add(color);
+        }
+        if (out.isEmpty()) out.add(NamedTextColor.RED);
+        return List.copyOf(out);
     }
 
     private static Set<SpawnReason> reasons(ConfigurationSection s, String path, Consumer<String> warn) {
