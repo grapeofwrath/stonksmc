@@ -13,6 +13,7 @@ SPOT = iter(range(24, 700, 48))
 
 if not online():
     sys.exit(f"{P} is not online: start the client first (tools/playtest/client).")
+respawn()
 
 original_config = CONFIG.read_text()
 

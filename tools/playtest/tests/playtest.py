@@ -131,6 +131,18 @@ def online():
     return P in r("list")
 
 
+def respawn():
+    """Brings back a tester saved dead (a run that ended badly): the client joins on the death screen, whose Respawn
+    button (427,284 on the 854x480 screen) wakes after a second. The Return key doesn't press it."""
+    for _ in range(8):
+        h = num(r(f"data get entity {P} Health"), r"data: ([\d.]+)f")
+        if h is None or h > 0:
+            return
+        nap(2)
+        xdo("mousemove 427 284 click 1")
+        nap(1)
+
+
 def xdo(*actions):
     """Sends xdotool actions to the client, e.g. xdo('key e') or xdo('click 1')."""
     subprocess.run([str(IN), *" ".join(actions).split()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

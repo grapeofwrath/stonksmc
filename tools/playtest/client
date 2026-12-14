@@ -34,6 +34,18 @@ narrator:0
 fullscreen:false
 P
 fi
+# Light settings, set at every launch (the client rewrites options.txt, so a first-run file alone is not enough).
+# The window stays 854x480 at 20 fps: the tests click by pixel and need quick presses to land.
+OPTIONS="$PRISM/$INSTANCE/minecraft/options.txt"
+set_option() {
+  if grep -q "^$1:" "$OPTIONS"; then sed -i "s|^$1:.*|$1:$2|" "$OPTIONS"; else echo "$1:$2" >> "$OPTIONS"; fi
+}
+for kv in renderDistance:3 simulationDistance:5 maxFps:20 enableVsync:false graphicsPreset:'"custom"' \
+    particles:2 renderClouds:'"false"' entityShadows:false ao:false biomeBlendRadius:0 mipmapLevels:0 \
+    entityDistanceScaling:0.5 weatherRadius:3 chunkSectionFadeInTime:0.0 menuBackgroundBlurriness:0 \
+    vignette:false bobView:false soundCategory_master:0.0 pauseOnLostFocus:false; do
+  set_option "${kv%%:*}" "${kv#*:}"
+done
 if ! { [ -f "$STATE/xvfb.pid" ] && kill -0 "$(cat "$STATE/xvfb.pid")" 2>/dev/null; }; then
   setsid Xvfb $DISPLAY -screen 0 854x480x24 -nolisten tcp > "$STATE/xvfb.out" 2>&1 < /dev/null &
   echo $! > "$STATE/xvfb.pid"
@@ -41,12 +53,29 @@ if ! { [ -f "$STATE/xvfb.pid" ] && kill -0 "$(cat "$STATE/xvfb.pid")" 2>/dev/nul
 fi
 # Software rendering: Vulkan (lavapipe) and OpenGL (llvmpipe).
 env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 QT_QPA_PLATFORM=xcb SDL_VIDEODRIVER=x11 SDL_VIDEO_DRIVER=x11 \
-  SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 \
+  SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 \
   setsid prismlauncher --launch $INSTANCE --offline $NAME --server 127.0.0.1:$PORT \
   > "$STATE/client.out" 2>&1 < /dev/null &
 echo $! > "$STATE/client.pid"
+LOG="$PRISM/$INSTANCE/minecraft/logs/latest.log"
+joined=
 for _ in $(seq 120); do
-  if "$(dirname "$0")/rcon" list 2>/dev/null | grep -q $NAME; then echo "$NAME joined"; exit 0; fi
+  if "$(dirname "$0")/rcon" list 2>/dev/null | grep -q $NAME; then joined=1; break; fi
   sleep 1
 done
-echo "client did not join; see $PRISM/$INSTANCE/minecraft/logs/latest.log"; exit 1
+[ -n "$joined" ] || { echo "client did not join; see $LOG"; exit 1; }
+# The server's resource pack is loaded after joining: wait for the reload it starts to finish (the sound engine
+# starts again at its end), so tests don't begin while the client is busy. If no pack comes within PACK_WAIT
+# seconds (common.sh; 0 for a server that sends none), go on.
+PACK_WAIT=${PACK_WAIT:-15}
+[ "$PACK_WAIT" -gt 0 ] || { echo "$NAME joined"; exit 0; }
+for i in $(seq 60); do
+  if awk '/Reloading ResourceManager: .*server\//{p=1} p && /Sound engine started/{f=1} END{exit !f}' "$LOG"; then
+    echo "$NAME joined, resource pack loaded"; exit 0
+  fi
+  if [ "$i" -ge "$PACK_WAIT" ] && ! grep -q "Reloading ResourceManager: .*server/" "$LOG"; then
+    echo "$NAME joined (no resource pack)"; exit 0
+  fi
+  sleep 1
+done
+echo "$NAME joined, but the resource pack did not finish loading in 60s"; exit 0

@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Runs the playtests in one session, with one report at the end. In the playtest shell (nix develop .#playtest):
+
+    tools/playtest/run all            # stacking, player, levelledmobs
+    tools/playtest/run stacking       # stacking.py: the core checks, without LevelledMobs
+    tools/playtest/run player         # player.py, with the client
+    tools/playtest/run levelledmobs   # stacking.py --levelledmobs, with LevelledMobs
+    tools/playtest/run --keep player  # leave the server (and client) up afterwards
+
+The core checks and the LevelledMobs ones need different servers. The runner parks the LevelledMobs jar in
+run-test/.playtest/parked/ (or puts it back) and restarts the server when the next test needs the other one; the
+client starts only for player.py. Exits 1 if any check failed or a script stopped early.
+"""
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.stdout.reconfigure(line_buffering=True)  # in order with the scripts' output, even into a file
+HERE = Path(__file__).resolve().parent
+TESTS = HERE / "tests"
+PLUGINS = HERE.parent.parent / "run-test/plugins"
+PARKED = HERE.parent.parent / "run-test/.playtest/parked"
+# name: (script, arguments, LevelledMobs wanted: True, False or None for either, needs the client)
+TESTS_BY_NAME = {
+    "stacking": ("stacking.py", [], False, False),
+    "player": ("player.py", [], None, True),
+    "levelledmobs": ("stacking.py", ["--levelledmobs"], True, False),
+}
+ALL = ["stacking", "player", "levelledmobs"]  # the order that restarts the server least
+
+
+def rcon(*commands):
+    return subprocess.run([str(HERE / "rcon"), *commands], capture_output=True, text=True).stdout
+
+
+def up():
+    return subprocess.run([str(HERE / "rcon"), "list"], capture_output=True).returncode == 0
+
+
+def joined():
+    return "ClaudeTester" in rcon("list")
+
+
+def levelled_jars(where):
+    return sorted(where.glob("LevelledMobs*.jar")) if where.exists() else []
+
+
+def set_levelled(wanted):
+    """Puts the LevelledMobs jar where it's wanted. True if that changed what the server should load."""
+    if wanted is None:
+        return False
+    PARKED.mkdir(parents=True, exist_ok=True)
+    if wanted and not levelled_jars(PLUGINS):
+        jars = levelled_jars(PARKED)
+        if not jars:
+            sys.exit("no LevelledMobs jar in run-test/plugins/ or run-test/.playtest/parked/ for the LevelledMobs tests")
+        for jar in jars:
+            shutil.move(jar, PLUGINS / jar.name)
+        return True
+    if not wanted and levelled_jars(PLUGINS):
+        for jar in levelled_jars(PLUGINS):
+            shutil.move(jar, PARKED / jar.name)
+        return True
+    return False
+
+
+def stop():
+    subprocess.run([str(HERE / "stop")])
+    for _ in range(60):  # until the old server has let go of its ports
+        if not up():
+            return
+        time.sleep(1)
+
+
+def start(client):
+    if subprocess.run([str(HERE / "server")]).returncode:
+        sys.exit("the server did not start")
+    if client and not joined() and subprocess.run([str(HERE / "client")]).returncode:
+        sys.exit("the client did not join")
+
+
+def run(script, args):
+    proc = subprocess.Popen([sys.executable, str(TESTS / script), *args], text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    lines = []
+    for line in proc.stdout:
+        print(line, end="")
+        lines.append(line.rstrip("\n"))
+    proc.wait()
+    passed, failed = 0, []
+    for i, line in enumerate(lines):
+        m = re.match(r"PASS (\d+) FAIL (\d+)", line)
+        if m:
+            passed = int(m.group(1))
+            failed = [l[4:] for l in lines[i + 1:] if l.startswith("  - ")]
+    early = not any(l.startswith("PASS ") for l in lines) or (proc.returncode != 0 and not failed)
+    return passed, failed, early
+
+
+def main(args):
+    keep = "--keep" in args
+    names = [a for a in args if a != "--keep"]
+    if not names:
+        print(__doc__)
+        return 2
+    plan = []
+    for name in names:
+        for each in ALL if name == "all" else [name]:
+            if each not in TESTS_BY_NAME:
+                sys.exit(f"no such test: {each} (one of {', '.join(TESTS_BY_NAME)}, or all)")
+            plan.append(each)
+
+    report, began = [], time.time()
+    try:
+        for name in plan:
+            script, script_args, levelled, client = TESTS_BY_NAME[name]
+            if set_levelled(levelled) and up():
+                print(f"\n######## restarting the server {'with' if levelled else 'without'} LevelledMobs")
+                stop()
+            start(client)
+            print(f"\n######## {name}")
+            t = time.time()
+            passed, failed, early = run(script, script_args)
+            report.append((name, passed, failed, early, time.time() - t))
+    finally:
+        if not keep:
+            subprocess.run([str(HERE / "stop")])
+
+    print(f"\n######## report ({(time.time() - began) / 60:.1f} minutes)")
+    bad = 0
+    for name, passed, failed, early, secs in report:
+        state = "STOPPED EARLY" if early else ("ok" if not failed else f"{len(failed)} failed")
+        print(f"{name:13} {passed:4} passed  {state:14} {secs / 60:5.1f} min")
+        for f in failed:
+            print(f"    - {f}")
+        bad += bool(failed) or early
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

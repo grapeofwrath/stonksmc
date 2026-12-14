@@ -4,6 +4,17 @@ A loopback-only Purpur test server driven by RCON, and a real Minecraft client o
 tests that need a player. The client needs Prism Launcher with a 26.3 instance (named `26.3`, or set
 `PRISM_BASE`) and a logged-in account that owns the game.
 
+In the playtest shell, `run` does everything below in one go: it starts the server (and the client for
+`player.py`), puts the LevelledMobs jar in or out as each test needs and restarts the server when that changes,
+and ends with one report:
+
+```
+nix develop .#playtest -c tools/playtest/run all     # stacking, player, levelledmobs (about 6 minutes)
+tools/playtest/run stacking                          # or player, levelledmobs; --keep leaves the server up
+```
+
+It parks the LevelledMobs jar in `run-test/.playtest/parked/` while it's out. By hand, step by step:
+
 ```
 nix develop .#playtest                         # Xvfb, xdotool and ImageMagick for the client
 tools/playtest/server                          # build, start, wait until ready
@@ -40,5 +51,6 @@ tools/playtest/stop                            # client, display and server
 - The two `stacking.py` modes need different servers. LevelledMobs gives mobs gear and health, so the core
   checks refuse to run while its jar is in `run-test/plugins/`: move it out and restart for those, put it back
   and restart for `--levelledmobs`. Tested with LevelledMobs 4.5.3.2 b159.
+- `player.py` respawns the tester first if it was saved dead (the death screen's Respawn button needs a click).
 - `player.py` turns LevelledMobs support and the equipment trait off for its run, so it works either way. It
   clears the tester's inventory and moves the mouse: leave the client alone meanwhile.
